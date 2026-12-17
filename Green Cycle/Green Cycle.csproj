@@ -290,6 +290,12 @@
     <Compile Include="Areas\Admin\Controllers\ReportsController.cs" />
     <Compile Include="Areas\Admin\Controllers\UsersController.cs" />
     <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\CycleController.cs" />
+    <Compile Include="Services\Cycle.cs" />
+    <Content Include="Content\cycle\*.js" />
+    <Content Include="Content\cycle\*.css" />
+    <Content Include="Content\cycle\*.svg" />
+    <Content Include="Views\Cycle\Index.cshtml" />
     <Compile Include="Controllers\DashboardController.cs" />
     <Compile Include="Controllers\EventController.cs" />
     <Compile Include="Controllers\HomeController.cs" />

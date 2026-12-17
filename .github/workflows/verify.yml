@@ -1,0 +1,27 @@
+name: Green Cycle checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  mvc:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - run: nuget restore "Green Cycle.sln" -NonInteractive
+      - run: msbuild "Green Cycle.sln" /p:Configuration=Release /verbosity:minimal
+      - name: Exercise the workflow on an isolated SQL LocalDB
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          Set-Location 'Green Cycle/bin'
+          $compiler = (Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/2022/*/MSBuild/Current/Bin/Roslyn/csc.exe' | Select-Object -First 1).FullName
+          & $compiler /nologo /r:EntityFramework.dll '/r:Green Cycle.dll' /out:Workflow.exe ../../tests/Workflow.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $cfg = ([xml](Get-Content ../Web.config -Raw)).configuration
+          "<configuration>$($cfg.configSections.OuterXml)$($cfg.connectionStrings.OuterXml)$($cfg.entityFramework.OuterXml)</configuration>" | Set-Content Workflow.exe.config
+          ./Workflow.exe sql
