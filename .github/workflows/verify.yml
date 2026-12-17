@@ -25,3 +25,9 @@ jobs:
           $cfg = ([xml](Get-Content ../Web.config -Raw)).configuration
           "<configuration>$($cfg.configSections.OuterXml)$($cfg.connectionStrings.OuterXml)$($cfg.entityFramework.OuterXml)</configuration>" | Set-Content Workflow.exe.config
           ./Workflow.exe sql
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $refs = Get-ChildItem -File *.dll | ForEach-Object { "/r:$($_.FullName)" }
+          & $compiler /nologo @refs /r:System.Web.dll /r:System.Web.Extensions.dll /r:System.Data.dll /r:System.ComponentModel.DataAnnotations.dll /out:ControllerSql.exe ../../tests/ControllerSql.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item Workflow.exe.config ControllerSql.exe.config
+          ./ControllerSql.exe
