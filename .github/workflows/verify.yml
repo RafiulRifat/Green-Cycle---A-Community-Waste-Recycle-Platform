@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   mvc:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
           if (!$ready) { throw "No working isolated LocalDB instance" }
           "CYCLE_TEST_SQL=$instance" | Out-File $env:GITHUB_ENV -Append
           Set-Location 'Green Cycle/bin'
-          $compiler = (Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/2022/*/MSBuild/Current/Bin/Roslyn/csc.exe' | Select-Object -First 1).FullName
+          $compiler = (Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/*/*/MSBuild/Current/Bin/Roslyn/csc.exe' | Select-Object -First 1).FullName
           & $compiler /nologo /r:EntityFramework.dll '/r:Green Cycle.dll' /out:Workflow.exe ../../tests/Workflow.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $cfg = ([xml](Get-Content ../Web.config -Raw)).configuration
