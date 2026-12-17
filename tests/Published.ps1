@@ -1,0 +1,19 @@
+param([string]$Site)
+$ErrorActionPreference='Stop'
+$exe = "$env:ProgramFiles/IIS Express/iisexpress.exe"
+if (!(Test-Path $exe)) { throw 'IIS Express not installed' }
+$process = Start-Process -FilePath $exe -ArgumentList "/path:`"$Site`" /port:51234" -WindowStyle Hidden -PassThru
+try {
+    Start-Sleep -Seconds 4
+    $url='http://localhost:51234'
+    $response=Invoke-WebRequest "$url/Account/Staff" -SkipHttpErrorCheck
+    if ($response.StatusCode -ne 200 -or $response.Content -notmatch 'Create your staff account' -or $response.Content -notmatch '__RequestVerificationToken') {
+        $title=[regex]::Match($response.Content,'<title>(.*?)</title>').Groups[1].Value
+        throw "Staff setup failed $($response.StatusCode) $title"
+    }
+    $asset=Invoke-WebRequest "$url/Content/cycle/cycle.js"
+    if ($asset.StatusCode -ne 200) { throw 'Missing browser script' }
+    Write-Output 'IIS Express served the MVC staff form, anti-forgery field and pickup script'
+} finally {
+    if (!$process.HasExited) { $process.Kill() }
+}

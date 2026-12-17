@@ -40,3 +40,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item Workflow.exe.config ControllerSql.exe.config
           ./ControllerSql.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Publish MVC 5 for IIS
+        shell: pwsh
+        run: ./tools/Publish-Mvc.ps1 -Destination "$env:RUNNER_TEMP/MvcSite"
+      - name: Test published Razor on IIS Express
+        shell: pwsh
+        run: ./tests/Published.ps1 -Site "$env:RUNNER_TEMP/MvcSite"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GreenCycle-MVC5-IIS
+          path: ${{ runner.temp }}/MvcSite
+          if-no-files-found: error
