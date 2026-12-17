@@ -10,6 +10,7 @@ namespace Green_Cycle.Models.Entities
         public int TotalStops { get; set; }
         public int CompletedStops { get; set; }
         public DateTime StartTime { get; set; }
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
         public string Status { get; set; } // "NotStarted", "InProgress", "Completed"
         public double DistanceKm { get; set; }
         public DateTime? EstimatedFinish { get; set; }

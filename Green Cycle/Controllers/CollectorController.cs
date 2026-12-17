@@ -20,7 +20,7 @@ namespace Green_Cycle.Controllers
         public ActionResult MyRoutes(string status = "All", string q = null)
         {
             var userId = User.Identity.GetUserId();
-            var today = DateTime.Today;
+            var today = DateTime.UtcNow.AddHours(6).Date;
             var tomorrow = today.AddDays(1); // precompute for EF
 
             // base: my routes for today
@@ -89,10 +89,11 @@ namespace Green_Cycle.Controllers
         {
             var userId = User.Identity.GetUserId();
 
+            var admin = User.IsInRole("Admin");
             var route = _db.CollectorRoutes
                            .AsNoTracking()
                            .FirstOrDefault(r => r.Id == id &&
-                                                (r.CollectorId == userId || User.IsInRole("Admin")));
+                                                (r.CollectorId == userId || admin));
 
             if (route == null) return HttpNotFound();
 
@@ -103,8 +104,11 @@ namespace Green_Cycle.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult StartRoute(int id, string status = "All", string q = null)
         {
-            var route = _db.CollectorRoutes.Find(id);
-            if (route != null)
+            var uid = User.Identity.GetUserId();
+            var admin = User.IsInRole("Admin");
+            var route = _db.CollectorRoutes.SingleOrDefault(r => r.Id == id && (admin || r.CollectorId == uid));
+            if (route == null) return HttpNotFound();
+            if (route.Status == "NotStarted")
             {
                 route.Status = "InProgress";
                 _db.SaveChanges();
@@ -117,12 +121,15 @@ namespace Green_Cycle.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult CompleteRoute(int id, string status = "All", string q = null)
         {
-            var route = _db.CollectorRoutes.Find(id);
-            if (route != null)
+            var uid = User.Identity.GetUserId();
+            var admin = User.IsInRole("Admin");
+            var route = _db.CollectorRoutes.SingleOrDefault(r => r.Id == id && (admin || r.CollectorId == uid));
+            if (route == null) return HttpNotFound();
+            if (route.Status == "InProgress")
             {
                 route.Status = "Completed";
                 route.CompletedStops = route.TotalStops;
-                route.EstimatedFinish = DateTime.Now;
+                route.EstimatedFinish = DateTime.UtcNow.AddHours(6);
                 _db.SaveChanges();
             }
             return RedirectToAction(nameof(MyRoutes), new { status = status, q = q });

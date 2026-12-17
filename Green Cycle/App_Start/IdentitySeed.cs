@@ -23,37 +23,17 @@ namespace Green_Cycle.App_Start
                         await roleManager.CreateAsync(new IdentityRole(r));
                 }
 
-                // Seed default Admin account
-                const string adminEmail = "admin@greencycle.local";
-                const string adminPass = "Admin#12345";
-
-                var admin = await userManager.FindByEmailAsync(adminEmail);
-                if (admin == null)
-                {
-                    admin = new ApplicationUser
-                    {
-                        UserName = adminEmail,
-                        Email = adminEmail,
-                        FullName = "GreenCycle Admin",
-
-                        // ✅ Fix: set safe values to avoid SQL datetime errors
-                        LockoutEndDateUtc = null,
-                        EmailConfirmed = true,
-                        PhoneNumberConfirmed = false,
-                        TwoFactorEnabled = false,
-                        AccessFailedCount = 0,
-
-                        // If your ApplicationUser has custom non-nullable DateTimes, set them here:
-                        // CreatedAt = DateTime.UtcNow,
-                        // DateOfBirth = new DateTime(1990, 1, 1)
-                    };
-
-                    var create = await userManager.CreateAsync(admin, adminPass);
-                    if (create.Succeeded && !await userManager.IsInRoleAsync(admin.Id, "Admin"))
-                        await userManager.AddToRoleAsync(admin.Id, "Admin");
-                }
-
-                // No need for SaveChangesAsync here: UserManager/RoleManager already persist changes
+                // Never promote an existing account by email or seed a shared password.
+                var adminEmail = Environment.GetEnvironmentVariable("GC_BOOTSTRAP_EMAIL");
+                var adminPass = Environment.GetEnvironmentVariable("GC_BOOTSTRAP_PASSWORD");
+                if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPass)) return;
+                if (adminPass.Length < 14) throw new InvalidOperationException("Bootstrap password too short");
+                if (await userManager.FindByEmailAsync(adminEmail) != null) return;
+                var admin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, FullName = "Administrator" };
+                var result = await userManager.CreateAsync(admin, adminPass);
+                if (!result.Succeeded) throw new InvalidOperationException(string.Join(", ", result.Errors));
+                result = await userManager.AddToRoleAsync(admin.Id, "Admin");
+                if (!result.Succeeded) throw new InvalidOperationException(string.Join(", ", result.Errors));
             }
         }
     }
