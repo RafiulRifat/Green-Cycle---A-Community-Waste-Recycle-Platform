@@ -1,5 +1,6 @@
 param([string]$Site)
 $ErrorActionPreference='Stop'
+$Site = (Get-Item -LiteralPath $Site).FullName
 $exe = "$env:ProgramFiles/IIS Express/iisexpress.exe"
 if (!(Test-Path $exe)) { throw 'IIS Express not installed' }
 $process = Start-Process -FilePath $exe -ArgumentList "/path:`"$Site`" /port:51234" -WindowStyle Hidden -PassThru
@@ -9,6 +10,8 @@ try {
     $response=Invoke-WebRequest "$url/Account/Staff" -SkipHttpErrorCheck
     if ($response.StatusCode -ne 200 -or $response.Content -notmatch 'Create your staff account' -or $response.Content -notmatch '__RequestVerificationToken') {
         $title=[regex]::Match($response.Content,'<title>(.*?)</title>').Groups[1].Value
+        $detail = [Net.WebUtility]::HtmlDecode(($response.Content -replace '(?s)<style.*?</style>|<[^>]+>',' ' -replace '\s+',' '))
+        if ($detail -match '(?i)(Error Code 0x.{1,300}|Compiler Error Message:.{1,250}|Exception Details:.{1,250})') { Write-Output $Matches[1] }
         throw "Staff setup failed $($response.StatusCode) $title"
     }
     $asset=Invoke-WebRequest "$url/Content/cycle/cycle.js"
