@@ -1,0 +1,5 @@
+.env*
+tools/
+client/
+node_modules/
+.vercel/

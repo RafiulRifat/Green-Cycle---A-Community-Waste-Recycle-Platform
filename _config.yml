@@ -4,6 +4,7 @@ exclude:
   - "Green Cycle.sln"
   - README.md
   - GREEN_CYCLE_AUDIT.md
+  - hosted
   - tools
   - tests
   - packages

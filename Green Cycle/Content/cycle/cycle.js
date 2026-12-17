@@ -1,5 +1,6 @@
 'use strict';
 const root=document.querySelector('#app'), modal=document.querySelector('#dialog'), notice=document.querySelector('#toast');
+const hosted=root.dataset.mode==='hosted';
 const demo=root.dataset.mode==='demo';
 let state, role='Resident', page='', filter='All', timer, busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,6 +35,7 @@ async function load(){
   if(demo)state=Demo.state(role);
   else{
    const res=await fetch(root.dataset.state,{cache:'no-store'});
+   if(hosted&&(invitation||res.status===401))return loginScreen();
    if(!res.ok||res.redirected)throw Error('Sign in again to load your records.');
    state=await res.json();role=state.role;
   }
@@ -44,6 +46,7 @@ async function apply(c){
  if(busy)return;busy=true;
  try{
   if(demo)Demo.apply(role,c);
+  else if(hosted)await sendCommand(c);
   else{
    const data=new URLSearchParams({...c,__RequestVerificationToken:document.querySelector('[name=__RequestVerificationToken]').value});
    const res=await fetch(root.dataset.apply,{method:'POST',body:data});
@@ -69,7 +72,7 @@ function render(){
  root.innerHTML=`<header><div class="bar"><a class="brand" href="#home"><b>${icon('cycle')}</b>GreenCycle</a><nav>${menu}</nav><div class="tools">
  <button class="plain" data-op="alerts" aria-label="Notifications">${icon('bell')}${inbox.length?'<em></em>':''}</button>
  <button data-op="profile" class="profile"><b>${esc(state.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</b>${role} ⌄</button></div></div></header>
- <main><div class="context"><span>${icon('pin')} Dhaka, Bangladesh</span>${demo?`<div class="switch"><small>Local demo</small>${['Resident','Admin','Collector'].map(r=>btn('role',r,r,r===role?'selected':'')).join('')}</div>`:btn('refresh','Refresh')}</div>
+ <main><div class="context"><span>${icon('pin')} Dhaka, Bangladesh ${demo?'<a href="https://green-cycle-bd.vercel.app/"> · Sign in ↗</a>':hosted?' · Pilot':''}</span>${demo?`<div class="switch"><small>Local demo</small>${['Resident','Admin','Collector'].map(r=>btn('role',r,r,r===role?'selected':'')).join('')}</div>`:btn('refresh','Refresh')}</div>
  ${body}
  <footer><span>GreenCycle · Sample rates · All payouts simulated${demo?' · Data stays in this browser':''}</span><a href="#help">${icon('help')} Support</a></footer></main>`;
  if(page==='guide')rates('');
@@ -103,7 +106,7 @@ function guide(){
  return `<div class="head"><h1>Recycling guide</h1>${btn('estimate','Estimate value','','primary')}</div>
  <input type="search" id="search" placeholder="Find paper, বোতল, cans…" aria-label="Search materials">
  <p>Sample BDT rates per kg · Final value depends on approved weight.</p><div class="grid" id="rates"></div>
- ${panel('Drop-off and special waste',`<p>Use a dedicated collection service for electronics, batteries, chemicals, sharps and medical waste. These are excluded from household bookings.</p>${demo?'<p>Sample drop-off · Uttara, Sector 7 · Paper and plastic · 9 am–5 pm. Fictional location, please do not travel.</p>':'<div class="row"><a href="../DropOffPoints">Drop-off points</a><a href="../Machines/Nearby">Nearby machines</a></div>'}`)}`;
+ ${panel('Drop-off and special waste',`<p>Use a dedicated collection service for electronics, batteries, chemicals, sharps and medical waste. These are excluded from household bookings.</p>${(demo||hosted)?'<p>Sample drop-off · Uttara, Sector 7 · Paper and plastic · 9 am–5 pm. Fictional location, please do not travel.</p>':'<div class="row"><a href="../DropOffPoints">Drop-off points</a><a href="../Machines/Nearby">Nearby machines</a></div>'}`)}`;
 }
 function rates(q){
  document.querySelector('#rates').innerHTML=Object.entries(tips).filter(([k,v])=>([k,...v,k==='Plastic'?'বোতল':''].join(' ').toLowerCase()).includes(q.trim().toLowerCase())).map(([k,v])=>panel(k+' · '+v[0],`<p>${v[1]}</p><p>${v[2]}</p>${btn('book','Schedule pickup',k)}`,`<b>${money(state.rates[k])}/kg</b>`)).join('')||empty('No matching material. Ask support before scheduling.');
@@ -159,9 +162,9 @@ function estimate(){
 }
 function booking(material,only=false,n=5){
  const start=`<div class="pair">${select('Material','Material',Object.keys(state.rates),material)}${weight(n)}</div><output aria-live="polite"></output>`;
- const contact=demo?'<small>Demo · Fictional contact details only. This stays in your browser.</small>':'';
- const end=`<div class="pair">${select('Area','Area',state.areas)}${field('Phone','Mobile number',`type="tel" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" ${demo?'value="01700000000"':''}`)}</div>
- ${field('Address','Pickup address',`minlength="5" maxlength="150" placeholder="House, road and block" ${demo?'value="Demo home, Sector 7"':''}`)}
+ const contact=hosted?'<small>Pilot · Use fictional details only. No real collections.</small>':demo?'<small>Demo · Fictional contact details only. This stays in your browser.</small>':'';
+ const end=`<div class="pair">${select('Area','Area',state.areas)}${field('Phone','Mobile number',`type="tel" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" ${(demo||hosted)?'value="01700000000"':''}`)}</div>
+ ${field('Address','Pickup address',`minlength="5" maxlength="150" placeholder="House, road and block" ${(demo||hosted)?'value="Demo home, Sector 7"':''}`)}
  <div class="pair">${scheduleFields()}</div>
  ${select('Method','Simulated payout',['bKash','Nagad'])}
  <small>Sample rates. No transfer or wallet login. Approve the measured weight before completion.</small>`;
@@ -212,8 +215,9 @@ async function click(op,id){
  case 'alerts':alerts();break;
  case 'print':window.print();break;
  case 'calendar':calendar(p);break;
+ case 'logout':if(hosted)try{await sendCommand({Op:'logout'});location.replace('/')}catch(e){toast(e.message)}break;
  case 'profile':
-  show(esc(state.name),`<p>${role} · Dhaka</p>${demo?'<p>This local demo uses sample records. All roles share this browser. Do not enter private information.</p>'+btn('reset','Reset demo'):'<a href="'+esc(root.dataset.home)+'">Back to Green Cycle</a>'}<p><a href="#help" data-op="close">Contact support</a></p>`);break;
+  show(esc(state.name),`<p>${role} · Dhaka</p>${hosted?btn('logout','Sign out'):demo?'<p>This local demo uses sample records. All roles share this browser. Do not enter private information.</p>'+btn('reset','Reset demo'):'<a href="'+esc(root.dataset.home)+'">Back to Green Cycle</a>'}<p><a href="#help" data-op="close">Contact support</a></p>`);break;
  case 'reset':show('Reset local demo?',form('reset','','<p>Replace the pickup and community records saved by this demo with sample data?</p>','Reset now'));break;
  case 'role':if(demo){role=id;filter='All';location.hash='home';await load()}break;
  case 'filter':filter=id;render();break;
@@ -221,7 +225,7 @@ async function click(op,id){
  case 'book':booking(id||'Paper');break;
  case 'detail':detail(p);break;
  case 'assign':
-  show('Assign collector',Object.keys(state.drivers).length?form(op,id,select('Collector','Collector',state.drivers,p.Collector),'Assign pickup'):'<p>Assign the Collector role in Users & Roles first.</p>');break;
+  show('Assign collector',Object.keys(state.drivers).length?form(op,id,select('Collector','Collector',state.drivers,p.Collector),'Assign pickup'):hosted?'<p>Ask the collector to claim their private setup link, then refresh.</p>':'<p>Assign the Collector role in Users & Roles first.</p>');break;
  case 'reschedule':show('Reschedule pickup',form(op,id,scheduleFields()+'<small>This returns the job to dispatch. Replace any saved calendar reminder.</small>','Save new slot'));break;
  case 'weigh':case 'review':
   show(op==='weigh'?'Measured weight':'Review dispute',form(op,id,weight(p.Actual||p.Kg)+'<p>Send the weight to the resident for approval.</p>','Submit weight'));break;
@@ -245,5 +249,5 @@ modal.addEventListener('submit',e=>{
 });
 window.addEventListener('hashchange',()=>{filter='All';modal.close();if(state)render();window.scrollTo(0,0)});
 if(demo)window.addEventListener('storage',()=>{if(!modal.open)load()});
-else setInterval(()=>{if(!document.hidden&&!modal.open&&['home','jobs'].includes(page))load()},60000);
+else setInterval(()=>{if(state&&!document.hidden&&!modal.open&&['home','jobs'].includes(page))load()},60000);
 load();
