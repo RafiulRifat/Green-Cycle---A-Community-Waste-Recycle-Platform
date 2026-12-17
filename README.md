@@ -4,7 +4,13 @@ A household recycling and pickup pilot for Dhaka built with ASP.NET MVC 5, Ident
 
 [Open the interactive demo](https://rafiulrifat.github.io/Green-Cycle---A-Community-Waste-Recycle-Platform/) · [Source branch](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/tree/codex/green-cycle-bd) · [Build checks](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/actions/workflows/verify.yml)
 
-## Hosted pilot
+## Windows release
+
+[IIS deployment and staff setup](MVC_DEPLOYMENT.md) · [Windows packages](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/actions/workflows/verify.yml)
+
+Use the GreenCycle-MVC5-IIS artifact for the original application. The administrator can issue private one-time setup links under Users & Roles. Sign in over HTTPS. Public registrations receive the regular User role.
+
+## Separate hosted pilot
 
 [Sign in on Vercel](https://green-cycle-bd.vercel.app/) · [Audit and limitations](GREEN_CYCLE_AUDIT.md)
 
