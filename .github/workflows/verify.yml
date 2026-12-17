@@ -18,12 +18,19 @@ jobs:
       - name: Exercise the workflow on an isolated SQL LocalDB
         shell: pwsh
         run: |
-          sqllocaldb start MSSQLLocalDB
+          $instance = "CycleCI$env:GITHUB_RUN_ID"
+          sqllocaldb create $instance
+          if ($LASTEXITCODE) { throw "Cannot create LocalDB" }
+          sqllocaldb start $instance
+          if ($LASTEXITCODE) { throw "Cannot start LocalDB" }
           Set-Location 'Green Cycle/bin'
           $compiler = (Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/2022/*/MSBuild/Current/Bin/Roslyn/csc.exe' | Select-Object -First 1).FullName
           & $compiler /nologo /r:EntityFramework.dll '/r:Green Cycle.dll' /out:Workflow.exe ../../tests/Workflow.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $cfg = ([xml](Get-Content ../Web.config -Raw)).configuration
+          foreach ($db in $cfg.connectionStrings.add) {
+            $db.connectionString = $db.connectionString.Replace('MSSQLLocalDB',$instance)
+          }
           "<configuration>$($cfg.configSections.OuterXml)$($cfg.connectionStrings.OuterXml)$($cfg.entityFramework.OuterXml)</configuration>" | Set-Content Workflow.exe.config
           ./Workflow.exe sql
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
