@@ -1,0 +1,11 @@
+# Serve only the generated portfolio demo from the repository root.
+exclude:
+  - "Green Cycle"
+  - "Green Cycle.sln"
+  - README.md
+  - GREEN_CYCLE_AUDIT.md
+  - tools
+  - tests
+  - packages
+  - vendor
+  - node_modules
