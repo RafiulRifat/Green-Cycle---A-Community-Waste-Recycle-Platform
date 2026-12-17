@@ -20,14 +20,12 @@ namespace Green_Cycle.Controllers
 {
     public class AccountController : Controller
     {
-        private ApplicationUserManager _userManager;
-        private ApplicationSignInManager _signInManager;
 
         public ApplicationUserManager UserManager
-            => _userManager ?? HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            => HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
 
         public ApplicationSignInManager SignInManager
-            => _signInManager ?? HttpContext.GetOwinContext().Get<ApplicationSignInManager>();
+            => HttpContext.GetOwinContext().Get<ApplicationSignInManager>();
 
         private IAuthenticationManager AuthenticationManager
             => HttpContext.GetOwinContext().Authentication;
@@ -88,7 +86,7 @@ namespace Green_Cycle.Controllers
             {
                 UserName = model.Email,
                 Email = model.Email,
-                FullName = (model as dynamic)?.FullName, // optional
+                FullName = model.FullName,
                 JoinedOn = DateTime.UtcNow
             };
 
