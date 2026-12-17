@@ -68,6 +68,7 @@
 
                 <div class="collapse navbar-collapse justify-content-end" id="mainNav">
                     <ul class="navbar-nav align-items-lg-center gap-lg-3">
+                        <li class="nav-item"><a class="nav-link fw-bold text-success" href="@Url.Action("Index","Cycle",new {area=""})">Pickup hub</a></li>
 
                         @if (Request.IsAuthenticated)
                         {
@@ -141,14 +142,6 @@
                                         <li>
                                             @Html.ActionLink("Create", "Create", "DropOffPoints", null,
                                                 new { @class = "dropdown-item " + (isActive("DropOffPoints", "Create") ? "active" : "") })
-                                        </li>
-                                        <li>
-                                            @Html.ActionLink("Edit", "Edit", "DropOffPoints", null,
-                                                new { @class = "dropdown-item " + (isActive("DropOffPoints", "Edit") ? "active" : "") })
-                                        </li>
-                                        <li>
-                                            @Html.ActionLink("Delete", "Delete", "DropOffPoints", null,
-                                                new { @class = "dropdown-item " + (isActive("DropOffPoints", "Delete") ? "active" : "") })
                                         </li>
                                     </ul>
                                 </li>

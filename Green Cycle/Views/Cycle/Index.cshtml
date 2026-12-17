@@ -1,0 +1,17 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#064c39">
+<title>GreenCycle · Dhaka recycling</title>
+<link rel="stylesheet" href="@Url.Content("~/Content/cycle/cycle.css")">
+</head>
+<body>
+<div id="app" data-mode="account" data-state="@Url.Action("State","Cycle")" data-apply="@Url.Action("Apply","Cycle")" data-home="@Url.Action("Index","Home")"><p>Loading GreenCycle…</p></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<div hidden>@Html.AntiForgeryToken()</div>
+<script src="@Url.Content("~/Content/cycle/cycle.js")"></script>
+</body></html>
