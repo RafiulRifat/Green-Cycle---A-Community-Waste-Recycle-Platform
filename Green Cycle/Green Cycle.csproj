@@ -292,6 +292,7 @@
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\CycleController.cs" />
     <Compile Include="Services\Cycle.cs" />
+    <Compile Include="Services\StaffInvites.cs" />
     <Content Include="Content\cycle\*.js" />
     <Content Include="Content\cycle\*.css" />
     <Content Include="Content\cycle\*.svg" />
@@ -396,6 +397,7 @@
     <Content Include="Views\Home\Thanks.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
     <Content Include="Views\Account\Register.cshtml" />
+    <Content Include="Views\Account\Staff.cshtml" />
     <Content Include="Views\Account\ResetPassword.cshtml" />
     <Content Include="Views\Account\Manage.cshtml" />
     <Content Include="Views\Dashboard\Impact.cshtml" />

@@ -1,0 +1,39 @@
+@model Green_Cycle.Models.ViewModels.Account.RegisterViewModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Staff setup · GreenCycle</title>
+<link rel="stylesheet" href="@Url.Content("~/Content/cycle/cycle.css")">
+</head><body>
+<main style="max-width:480px;margin:6vh auto;padding:16px">
+<h1>GreenCycle</h1>
+<section class="card">
+<h2>Create your staff account</h2>
+<p>Use a new email address. The invitation determines your role.</p>
+@using (Html.BeginForm("Staff","Account",FormMethod.Post)) {
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(false)
+    @Html.Hidden("invitation")
+    <label>Full name @Html.TextBoxFor(m=>m.FullName,new {required="required"})</label>
+    <label>Email @Html.TextBoxFor(m=>m.Email,new {type="email",required="required"})</label>
+    <p>Use at least 12 characters including uppercase, lowercase, a number and a symbol.</p>
+    <label>Password @Html.PasswordFor(m=>m.Password,new {required="required", minlength="12", autocomplete="new-password"})</label>
+    <label>Confirm password @Html.PasswordFor(m=>m.ConfirmPassword,new {required="required", autocomplete="new-password"})</label>
+    <button class="primary">Activate account</button>
+}
+<p id="status" role="alert"></p>
+</section></main>
+<script>
+const key=document.getElementById('invitation');
+if(location.hash.startsWith('#setup=')){
+ key.value=location.hash.slice(7);
+ history.replaceState(null,'',location.pathname);
+}
+if(!key.value){
+ document.querySelector('button').disabled=true;
+ document.getElementById('status').textContent='Open your private invitation to continue.';
+}
+</script>
+</body></html>

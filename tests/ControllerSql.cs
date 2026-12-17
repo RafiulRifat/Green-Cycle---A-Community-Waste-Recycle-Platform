@@ -53,9 +53,24 @@ class ControllerSql
                 }
             }
             db.SaveChanges();
+            try { StaffInvites.Issue(db,"Resident","Admin"); throw new Exception("Unauthorized invitation"); }
+            catch(UnauthorizedAccessException) { }
+            foreach(var role in new[]{"Collector","Admin"}){
+                var token=StaffInvites.Issue(db,"Admin",role);
+                using(var tx=db.Database.BeginTransaction()){
+                    if(StaffInvites.Claim(db,token)!=role)throw new Exception("Wrong staff role");
+                    tx.Rollback();
+                }
+                using(var tx=db.Database.BeginTransaction()){
+                    if(StaffInvites.Claim(db,token)!=role || StaffInvites.Claim(db,token)!=null)
+                        throw new Exception("Invite rollback or replay");
+                    tx.Commit();
+                }
+            }
         }
         var cmd=new Command{Op="book",Area="Uttara",Address="Tester Street",Phone="01700000000",
             Day=Cycle.Now.AddDays(1).ToString("yyyy-MM-dd"),Slot=Cycle.Slots[1],Method="bKash",Material="Metal",Kg="6.5"};
+        Execute("Admin",cmd,false);Execute("Collector",cmd,false);
         Execute("Resident",cmd);
         Execute("Resident",cmd,false);
         if(Read("Other").Contains("Tester Street")||Read("Collector").Contains("Tester Street")) throw new Exception("Visibility");

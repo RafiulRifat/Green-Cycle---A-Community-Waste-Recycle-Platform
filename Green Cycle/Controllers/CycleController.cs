@@ -42,8 +42,9 @@ namespace Green_Cycle.Controllers
                 .Select(g=>new{Owner=g.Key,Kg=g.Sum(p=>p.Actual)}).OrderByDescending(r=>r.Kg)
                 .ThenBy(r=>r.Owner).Take(10).ToList().Select((r,i)=>new{Name=r.Owner==me?"You":"Recycler "+(i+1),r.Kg});
             var all=jobs.OrderByDescending(p=>p.Day).ToList();
-            foreach(var p in all) if(!admin && p.Owner!=me && (p.Status=="Completed"||p.Status=="Cancelled")){
-                p.Phone=null; p.Address=null;
+            foreach(var p in all) if(!admin && p.Owner!=me){
+                p.Owner=null;
+                if(p.Status=="Completed"||p.Status=="Cancelled"){p.Phone=null; p.Address=null;}
             }
             return Json(new {me,role,name=identity.Users.Where(u=>u.Id==me).Select(u=>u.FullName).FirstOrDefault()??"Member",
                 jobs=all,changes=changes.ToList(),entries,ranks,drivers=admin?Drivers():null,rates=Cycle.Rates,
@@ -60,6 +61,7 @@ namespace Green_Cycle.Controllers
                 using(var tx=db.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
                     if(c.Op=="book"){
+                        Cycle.Require(role=="Resident","Use a resident account to book.");
                         var p=Cycle.Book(c,me);
                         Available(p);
                         db.Pickups.Add(p);

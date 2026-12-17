@@ -74,6 +74,38 @@ namespace Green_Cycle.Controllers
             }
         }
 
+        [AllowAnonymous, HttpGet, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public ActionResult Staff() => View();
+
+        [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public async Task<ActionResult> Staff(RegisterViewModel model, string invitation)
+        {
+            if (string.IsNullOrEmpty(model.Password) || model.Password.Length < 12)
+                ModelState.AddModelError("", "Use at least 12 characters.");
+            if (!ModelState.IsValid) return View(model);
+            var db = HttpContext.GetOwinContext().Get<ApplicationDbContext>();
+            var user = new ApplicationUser { Email=model.Email, UserName=model.Email, FullName=model.FullName };
+            using (var tx = db.Database.BeginTransaction())
+            {
+                var role = Green_Cycle.Services.StaffInvites.Claim(db, invitation);
+                if (role == null)
+                {
+                    ModelState.AddModelError("", "Invalid, expired or already used invitation.");
+                    return View(model);
+                }
+                var result = await UserManager.CreateAsync(user, model.Password);
+                if (result.Succeeded) result = await UserManager.AddToRoleAsync(user.Id, role);
+                if (!result.Succeeded)
+                {
+                    foreach (var error in result.Errors) ModelState.AddModelError("", error);
+                    return View(model);
+                }
+                tx.Commit();
+            }
+            await SignInManager.SignInAsync(user, false, false);
+            return RedirectToAction("Index", "Cycle");
+        }
+
         [AllowAnonymous, HttpGet]
         public ActionResult Register() => View();
 

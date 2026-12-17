@@ -21,6 +21,16 @@ namespace Green_Cycle.Areas.Admin.Controllers
             _roleManager = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
         }
 
+        [HttpPost, ValidateAntiForgeryToken, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public ActionResult Invite(string staffRole)
+        {
+            if (staffRole != "Collector" && staffRole != "Admin") return HttpNotFound();
+            if (!_userManager.IsInRole(User.Identity.GetUserId(), "Admin")) return new HttpStatusCodeResult(403);
+            EnsureRole(staffRole);
+            var key = Green_Cycle.Services.StaffInvites.Issue(_db, User.Identity.GetUserId(), staffRole);
+            return Content(Url.Action("Staff", "Account", new { area = "" }, "https") + "#setup=" + key, "text/plain");
+        }
+
         // GET: Admin/Users
         public ActionResult Index(string q = null, string role = null, string status = null)
         {
