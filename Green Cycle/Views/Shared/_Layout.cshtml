@@ -1,258 +1,72 @@
 ﻿@{
-    var title = ViewBag.Title ?? "Green-Cycle";
-
-    // Basic helper (controller/action)
-    Func<string, string, bool> isActive = (ctrl, act) =>
-        string.Equals((string)ViewContext.RouteData.Values["controller"], ctrl, StringComparison.OrdinalIgnoreCase) &&
-        string.Equals((string)ViewContext.RouteData.Values["action"], act, StringComparison.OrdinalIgnoreCase);
-
-    // Area-aware helper
-    Func<string, string, string, bool> isActiveArea = (area, ctrl, act) =>
-    {
-        var routeArea = (string)(ViewContext.RouteData.DataTokens?["area"] ?? "");
-        return string.Equals(routeArea ?? "", area ?? "", StringComparison.OrdinalIgnoreCase)
-            && string.Equals((string)ViewContext.RouteData.Values["controller"], ctrl, StringComparison.OrdinalIgnoreCase)
-            && string.Equals((string)ViewContext.RouteData.Values["action"], act, StringComparison.OrdinalIgnoreCase);
-    };
-
-    // Role flags
-    bool isAdmin = User?.IsInRole("Admin") ?? false;
-    bool isCollector = User?.IsInRole("Collector") ?? false;
-    bool isPlainUser = Request.IsAuthenticated && !isAdmin && !isCollector;
-    string roleLabel = isAdmin ? "Admin" : (isCollector ? "Collector" : (Request.IsAuthenticated ? "User" : null));
-
-    // Precompute active flags
-    bool isMachinesActive =
-        isActive("Machines", "Nearby") || isActive("Machines", "How");
-
-    bool collectorActive =
-        isActive("Collector", "MyRoutes") ||
-        isActive("DropOffPoints", "Create") ||
-        isActive("DropOffPoints", "Edit") ||
-        isActive("DropOffPoints", "Delete");
-
-    bool adminActive =
-        isActiveArea("Admin", "Dashboard", "Index") ||
-        isActiveArea("Admin", "Users", "Index") ||
-        isActiveArea("Admin", "Reports", "Index");
+    var home = Url.Action("Index", "Home", new {area=""});
+    var hub = Url.Action("Index", "Cycle", new {area=""});
+    bool admin = User.IsInRole("Admin"), driver = User.IsInRole("Collector");
+    var controller = (string)ViewContext.RouteData.Values["controller"];
+    bool landing = controller=="Home" && (string)ViewContext.RouteData.Values["action"]=="Index";
 }
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@title - Green-Cycle</title>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
-    <link rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-Vt1qjDdG8LwobP2XnYc8e8lmKfssTZR0s7C6x2i5pLg="
-          crossorigin="" />
-    <link rel="stylesheet" href="~/Content/css/site.css" />
-    <link rel="stylesheet" href="~/Content/css/dashboard.css" />
-    <link rel="stylesheet" href="~/Content/css/admin.css" />
-
-    @RenderSection("head", required: false)
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#103e32" />
+<title>@ViewBag.Title · GreenCycle</title>
+<link rel="icon" href="@Url.Content("~/Content/cycle/mark.svg")" />
+@if(!landing){
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.3/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.css" />
+<link rel="stylesheet" href="@Url.Content("~/Content/css/site.css")" />
+}
+@if(controller=="Machines"){<link rel="stylesheet" href="https://unpkg.com/leaflet@@1.9.4/dist/leaflet.css" />}
+<link rel="stylesheet" href="@Url.Content("~/Content/cycle/site-v2.css")" />
+@RenderSection("head", required:false)
+@RenderSection("Styles", required:false)
 </head>
-<body class="bg-light">
-    <header class="bg-white border-bottom">
-        <nav class="navbar navbar-expand-lg navbar-light bg-white">
-            <div class="container">
-                <a class="navbar-brand fw-bold text-success fs-4" href="@Url.Action("Index","Home")">GreenCycle</a>
-
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse justify-content-end" id="mainNav">
-                    <ul class="navbar-nav align-items-lg-center gap-lg-3">
-                        <li class="nav-item"><a class="nav-link fw-bold text-success" href="@Url.Action("Index","Cycle",new {area=""})">Pickup hub</a></li>
-
-                        @if (Request.IsAuthenticated)
-                        {
-                            /* -----------------------
-                               Normal user menus only
-                               ----------------------- */
-                            if (isPlainUser)
-                            {
-                                <li class="nav-item">
-                                    @Html.ActionLink("Drop-off Points", "Index", "DropOffPoints", null,
-                                        new { @class = "nav-link " + (isActive("DropOffPoints", "Index") ? "active" : "") })
-                                </li>
-
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle @(isMachinesActive ? "active" : "")"
-                                       href="#" id="machinesDropdown" role="button"
-                                       data-bs-toggle="dropdown" aria-expanded="false">
-                                        Machines
-                                    </a>
-                                    <ul class="dropdown-menu" aria-labelledby="machinesDropdown">
-                                        <li>
-                                            @Html.ActionLink("Nearby", "Nearby", "Machines", null,
-                                                new { @class = "dropdown-item " + (isActive("Machines", "Nearby") ? "active" : "") })
-                                        </li>
-                                        <li>
-                                            @Html.ActionLink("How to Use", "How", "Machines", null,
-                                                new { @class = "dropdown-item " + (isActive("Machines", "How") ? "active" : "") })
-                                        </li>
-                                    </ul>
-                                </li>
-
-                                <li class="nav-item">
-                                    @Html.ActionLink("Wallet", "Index", "Wallet", null,
-                                        new { @class = "nav-link " + (isActive("Wallet", "Index") ? "active" : "") })
-                                </li>
-
-                                <li class="nav-item">
-                                    @Html.ActionLink("Rewards", "Index", "Rewards", null,
-                                        new { @class = "nav-link " + (isActive("Rewards", "Index") ? "active" : "") })
-                                </li>
-
-                                <li class="nav-item">
-                                    @Html.ActionLink("Support", "Raise", "Issues", null,
-                                        new { @class = "nav-link " + (isActive("Issues", "Raise") ? "active" : "") })
-                                </li>
-
-                                <li class="nav-item">
-                                    @Html.ActionLink("Recognition", "Result", "Recognition", null,
-                                        new { @class = "nav-link " + (isActive("Recognition", "Result") ? "active" : "") })
-                                </li>
-                            }
-
-                            /* -----------------------
-                               Collector menus
-                               ----------------------- */
-                            if (isCollector)
-                            {
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle @(collectorActive ? "active" : "")"
-                                       href="#" id="collectorDropdown" role="button"
-                                       data-bs-toggle="dropdown" aria-expanded="false">
-                                        Collector
-                                    </a>
-                                    <ul class="dropdown-menu" aria-labelledby="collectorDropdown">
-                                        <li>
-                                            @Html.ActionLink("My Routes (Today)", "MyRoutes", "Collector", null,
-                                                new { @class = "dropdown-item " + (isActive("Collector", "MyRoutes") ? "active" : "") })
-                                        </li>
-                                        <li><hr class="dropdown-divider" /></li>
-                                        <li class="dropdown-header">Manage Drop-off</li>
-                                        <li>
-                                            @Html.ActionLink("Create", "Create", "DropOffPoints", null,
-                                                new { @class = "dropdown-item " + (isActive("DropOffPoints", "Create") ? "active" : "") })
-                                        </li>
-                                    </ul>
-                                </li>
-                            }
-
-                            /* -----------------------
-                               Admin menus
-                               ----------------------- */
-                            if (isAdmin)
-                            {
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle @(adminActive ? "active" : "")"
-                                       href="#" id="adminDropdown" role="button"
-                                       data-bs-toggle="dropdown" aria-expanded="false">
-                                        Admin
-                                    </a>
-                                    <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-                                        <li>
-                                            @Html.ActionLink("Dashboard", "Index", "Dashboard",
-                                                new { area = "Admin" },
-                                                new { @class = "dropdown-item " + (isActiveArea("Admin", "Dashboard", "Index") ? "active" : "") })
-                                        </li>
-                                        <li>
-                                            @Html.ActionLink("Users & Roles", "Index", "Users",
-                                                new { area = "Admin" },
-                                                new { @class = "dropdown-item " + (isActiveArea("Admin", "Users", "Index") ? "active" : "") })
-                                        </li>
-                                        <li>
-                                            @Html.ActionLink("Reports", "Index", "Reports",
-                                                new { area = "Admin" },
-                                                new { @class = "dropdown-item " + (isActiveArea("Admin", "Reports", "Index") ? "active" : "") })
-                                        </li>
-                                    </ul>
-                                </li>
-                            }
-                        }
-
-                        <!-- Always visible -->
-                        <li class="nav-item">
-                            @Html.ActionLink("Privacy", "Privacy", "Home", null,
-                                new { @class = "nav-link " + (isActive("Home", "Privacy") ? "active" : "") })
-                        </li>
-
-                        @if (Request.IsAuthenticated)
-                        {
-                            <li class="nav-item d-flex align-items-center">
-                                <span class="nav-link">
-                                    Hello, @User.Identity.Name
-                                    @if (!string.IsNullOrEmpty(roleLabel))
-                                    {
-                                        <span class="badge rounded-pill @(isAdmin ? "bg-danger" : (isCollector ? "bg-primary" : "bg-secondary")) ms-2">
-                                            @roleLabel
-                                        </span>
-                                    }
-                                </span>
-                            </li>
-                            <li class="nav-item">
-                                @Html.ActionLink("Manage Profile", "Manage", "Account", null,
-                                    new { @class = "nav-link " + (isActive("Account", "Manage") ? "active" : "") })
-                            </li>
-                            <li class="nav-item">
-                                @using (Html.BeginForm("LogOff", "Account", FormMethod.Post, new { id = "logoutForm" }))
-                                {
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-secondary">Log off</button>
-                                }
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                @Html.ActionLink("Sign in", "Login", "Account", null, new { @class = "nav-link" })
-                            </li>
-                            <li class="nav-item">
-                                @Html.ActionLink("Sign Up", "Register", "Account", null, new { @class = "btn btn-success px-3 text-white" })
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main class="container my-4">
-        @if (TempData["StatusMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @TempData["StatusMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        }
-        @RenderBody()
-    </main>
-
-    <footer class="border-top bg-white">
-        <div class="container py-4 text-center text-muted">
-            <div>© @DateTime.Now.Year &nbsp; GreenCycle</div>
-            <div class="mt-2">
-                @Html.ActionLink("Privacy", "Privacy", "Home", null, new { @class = "me-3 text-decoration-none" })
-                @Html.ActionLink("Contact", "Index", "Home", null, new { @class = "text-decoration-none" })
-            </div>
-        </div>
-    </footer>
-
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-o9N1j8REpPmtz3cR9RRMg4Jflk0FLaN44vJfCjtM2jU="
-            crossorigin=""></script>
-    <script src="~/Scripts/app/validation.js"></script>
-
-    @RenderSection("scripts", required: false)
-</body>
-</html>
+<body class="gc @(landing?"landing":"inside")">
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="wrap bar">
+<a class="wordmark" href="@home"><img width="36" height="36" src="@Url.Content("~/Content/cycle/mark.svg")" alt="" />GreenCycle</a>
+<button class="gc-menu" aria-expanded="false" aria-controls="navigation" type="button">Menu ☰</button>
+<nav id="navigation" aria-label="Main">
+<a class="compact-hub" href="@hub">Pickup dashboard</a>
+<a href="@(home)#how">How it works</a><a href="@(home)#rates">Scrap rates</a>
+<a href="@(home)#community">Community</a>
+<details class="gc-more"><summary>Explore</summary><div>
+<a href="@Url.Action("Index","DropOffPoints",new{area=""})">Drop-off points</a>
+<a href="@Url.Action("Nearby","Machines",new{area=""})">Recycling machines</a>
+<a href="@Url.Action("How","Machines",new{area=""})">Machine guide</a>
+<a href="@Url.Action("Index","Recognition",new{area=""})">Emissions calculator</a>
+<a href="@(hub)#help">Support tickets</a>
+@if(driver || admin){<a href="@Url.Action("MyRoutes","Collector",new{area=""})">Daily routes</a><a href="@Url.Action("Create","DropOffPoints",new{area=""})">Add drop-off point</a>}
+@if(admin){<a href="@Url.Action("Index","Users",new{area="Admin"})">Users &amp; roles</a><a href="@Url.Action("Index","Reports",new{area="Admin"})">Monthly reports</a>}
+</div></details>
+</nav>
+<div class="member">
+@if(Request.IsAuthenticated){
+<a class="account" href="@Url.Action("Manage","Account",new{area=""})">Profile</a>
+<a class="gc-btn" href="@hub">@(admin?"Dispatch":driver?"My stops":"My pickups")</a>
+using(Html.BeginForm("LogOff","Account",new{area=""},FormMethod.Post,null)){@Html.AntiForgeryToken()<button class="signout">Sign out</button>}
+}else{
+<a class="account" href="@Url.Action("Login","Account",new{area=""})">Sign in</a>
+<a class="gc-btn" href="@Url.Action("Register","Account",new{area=""})">Get started <span>↗</span></a>
+}
+</div></div></header>
+<main id="main" class="@(landing?"":"wrap page-shell")">
+@if(TempData["StatusMessage"]!=null && controller!="Account"){<p role="status">@TempData["StatusMessage"]</p>}
+@RenderBody()
+</main>
+<footer class="gc-foot"><div class="wrap">
+<a class="wordmark" href="@home"><img width="32" height="32" alt="" src="@Url.Content("~/Content/cycle/mark.svg")" />GreenCycle</a>
+<span>Dhaka, Bangladesh · Portfolio pilot</span>
+<a href="@(home)#faq">FAQ</a><a href="@Url.Action("Privacy","Home",new{area=""})">Privacy</a><a href="@(hub)#help">Support</a>
+</div></footer>
+<script src="@Url.Content("~/Content/cycle/site-v2.js")"></script>
+@if(!landing){
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="@Url.Content("~/Scripts/app/validation.js")"></script>
+}
+@if(controller=="Machines"){<script src="https://unpkg.com/leaflet@@1.9.4/dist/leaflet.js"></script>}
+@RenderSection("scripts", required:false)
+</body></html>

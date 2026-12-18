@@ -4,13 +4,13 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="row justify-content-center py-5">
-    <div class="col-md-6 col-lg-5">
+<div class="row justify-content-center py-5 auth-box">
+    <div class="col-md-8 col-lg-6">
         <div class="card border-0 shadow-sm rounded-4 p-4 p-lg-5">
 
             <h2 class="fw-bold text-center mb-4">Sign in</h2>
 
-            @using (Html.BeginForm("Login", "Account", FormMethod.Post))
+            @using (Html.BeginForm("Login", "Account", new { returnUrl=Request.QueryString["returnUrl"] }, FormMethod.Post, null))
             {
                 @Html.AntiForgeryToken()
                 @Html.ValidationSummary(true, "", new { @class = "text-danger" })
@@ -41,7 +41,7 @@
             <!-- Links -->
             <div class="d-flex justify-content-between small">
                 <a href="@Url.Action("ForgotPassword","Account")" class="text-decoration-none">Forgot password?</a>
-                <a href="@Url.Action("Register","Account")" class="fw-semibold text-success text-decoration-none">Sign up</a>
+                <a href="@Url.Action("Register","Account",new { returnUrl=Request.QueryString["returnUrl"] })" class="fw-semibold text-success text-decoration-none">Sign up</a>
             </div>
         </div>
     </div>

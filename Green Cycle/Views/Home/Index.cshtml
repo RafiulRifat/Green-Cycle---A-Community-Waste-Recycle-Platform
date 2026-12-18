@@ -1,170 +1,79 @@
 ﻿@model Green_Cycle.Models.ViewModels.Home.HomeIndexViewModel
+@using Green_Cycle.Services
 @{
-    ViewBag.Title = "Home";
+    ViewBag.Title="Doorstep recycling in Dhaka";
+    var hub=Url.Action("Index","Cycle");
+    var labels=new Dictionary<string,string> {{"Paper","কাগজ"},{"Plastic","প্লাস্টিক"},{"Cardboard","কার্টন"},{"Metal","ধাতু"},{"Glass","কাচ"},{"Textiles","কাপড়"}};
+    var notes=new Dictionary<string,string> {{"Paper","Dry books, newspapers and office paper"},{"Plastic","Rinsed PET bottles and rigid containers"},{"Cardboard","Flattened boxes without tape"},{"Metal","Empty cans, iron and steel"},{"Glass","Unbroken bottles and jars"},{"Textiles","Clean clothes, sheets and fabric"}};
 }
-
-<!-- Hero -->
-<section class="row align-items-center gy-4 gx-5 bg-white rounded-4 shadow-sm p-4 p-lg-5">
-    <div class="col-lg-6">
-        <h1 class="display-5 fw-bold text-dark lh-sm">
-            Identify waste in seconds. Track your impact. Join your community.
-        </h1>
-        <p class="lead text-muted mt-3">Identify, track, and categorize waste easily.</p>
-        <div class="mt-3 d-flex gap-3">
-            <a href="@Url.Action("Index","Cycle")" class="btn btn-success btn-lg px-4">Schedule pickup</a>
-            <a href="@Url.Action("Index","DropOffPoints")" class="btn btn-outline-success btn-lg">Find drop-off points</a>
-            <a href="@Url.Action("Result","Recognition")" class="btn btn-outline-secondary btn-lg px-4">Try Recognition</a>
-        </div>
-    </div>
-    <div class="col-lg-6 text-center">
-        <!-- Replaced SVG with image -->
-        <img src="@Url.Content("~/Content/images/recycle-girl.png")"
-             alt="Recycle with phone"
-             class="img-fluid rounded-4 shadow-sm"
-             style="max-height: 380px; object-fit: contain;" />
-    </div>
+<div class="wrap">
+<section class="pickup-hero">
+ <div class="pitch">
+ <div class="kicker"><i></i> Doorstep recycling · Dhaka</div>
+ <h1>Less waste.<br /><em>More value.</em></h1>
+ <p>Sort your recyclables, choose a pickup time and see what your materials are worth.</p>
+ <div class="hero-links"><a class="gc-btn light" href="#rates">Schedule a pickup <span>↗</span></a><a href="#how">How it works <span>↓</span></a></div>
+ <small>Portfolio pilot · Pickups and payouts are simulated.</small>
+ </div>
+ <img class="street" src="@Url.Content("~/Content/cycle/dhaka.svg")" width="680" height="540" alt="A collection truck and sorted recyclables on a tree-lined Dhaka street" />
 </section>
-<p class="mt-4 text-muted">Sample statistics and community content below. Open the pickup hub for your actual records.</p>
-
-<!-- Features -->
-<section class="row text-center bg-white rounded-4 shadow-sm p-4 p-lg-5 mt-4">
-    <div class="col-md-4 mb-4">
-        <div class="fs-2">📍</div>
-        <h5 class="fw-semibold mt-2">Locate</h5>
-        <p class="text-muted m-0">Find recycling drop-off points near you.</p>
-    </div>
-    <div class="col-md-4 mb-4">
-        <div class="fs-2">📷</div>
-        <h5 class="fw-semibold mt-2">Scan</h5>
-        <p class="text-muted m-0">Take a photo to recognize and categorize waste items.</p>
-    </div>
-    <div class="col-md-4 mb-4">
-        <div class="fs-2">📊</div>
-        <h5 class="fw-semibold mt-2">Track</h5>
-        <p class="text-muted m-0">Monitor your environmental impact over time.</p>
-    </div>
+<section id="rates" class="block">
+ <div class="kicker">01 / Material guide</div>
+ <div class="section-head"><h2>What's in your bag?</h2><label class="lookup"><span aria-hidden="true">⌕</span><input type="search" id="find-material" placeholder="Search materials · খুঁজুন" aria-label="Search materials in English or Bangla" /></label></div>
+ <div class="rate-grid">
+ <div class="material-list">
+ @foreach(var pair in Model.Rates){
+ <button type="button" class="material" data-item="@pair.Key" data-rate="@pair.Value" aria-pressed="@(pair.Key=="Paper"?"true":"false")">
+ <img src="@Url.Content("~/Content/cycle/"+pair.Key+".svg")" alt="" width="46" height="46" />
+ <span><strong>@pair.Key</strong> <span lang="bn">@labels[pair.Key]</span><small>@notes[pair.Key]</small></span>
+ <b>৳@pair.Value<small>/kg</small></b>
+ </button>
+ }
+ <p hidden id="nothing">No match. Check the sorting advice below or ask in Support.</p>
+ </div>
+ <form class="estimate" method="get" action="@hub">
+ <input type="hidden" name="book" value="1" />
+ <h3>Estimate a pickup</h3>
+ <label>Material<select name="material" id="pick-material">@foreach(var item in Model.Rates.Keys){<option value="@item">@item</option>}</select></label>
+ <div class="form-line">
+ <label>Weight (kg)<input id="pick-kg" name="kg" type="number" step="0.01" min="0.1" max="200" value="5" required /></label>
+ <label>Service area<select name="area" required><option value="">Select area</option>@foreach(var area in Cycle.Areas){<option value="@area">@area</option>}</select></label>
+ </div>
+ <div class="sum"><span>Estimated value</span><output id="total" aria-live="polite">৳@(Model.Rates["Paper"]*5)</output></div>
+ <p id="math">5 kg of paper · Sample rate</p>
+ <button class="gc-btn" type="submit">Continue to pickup <span>→</span></button>
+ <small>Final value uses the approved weight. bKash and Nagad are simulations. No money changes hands.</small>
+ </form>
+ </div>
 </section>
-
-<!-- Stats -->
-<section class="row text-center bg-white rounded-4 shadow-sm p-4 p-lg-5 mt-4">
-    <div class="col-md-4"><div class="stat-number">@Model.CO2Saved</div> <div class="text-muted">kg CO₂ Saved</div></div>
-    <div class="col-md-4"><div class="stat-number">@Model.ItemsRecycled</div> <div class="text-muted">Items Recycled</div></div>
-    <div class="col-md-4"><div class="stat-number">@Model.ChallengesJoined</div> <div class="text-muted">Challenges Joined</div></div>
+<section id="how" class="block process">
+<div class="kicker">02 / How it works</div>
+<h2>From your door to the next use.</h2>
+<div class="steps">
+<article><b>01</b><h3>Sort and weigh</h3><p>Keep each material clean and dry. Select one category per pickup and estimate the weight.</p></article>
+<article><b>02</b><h3>Choose a time</h3><p>Book a slot in the next 30 days. Follow the assigned collector and save a calendar reminder.</p></article>
+<article><b>03</b><h3>Approve the weight</h3><p>Check the recorded weight, request a review or approve it to earn points and save your receipt.</p></article>
+</div>
+<div class="places"><strong>Prefer to drop off?</strong><a href="@Url.Action("Index","DropOffPoints")">Browse drop-off points ↗</a><a href="@Url.Action("Nearby","Machines")">Explore the machine map ↗</a></div>
 </section>
-
-<!-- About Section -->
-<section class="row bg-white rounded-4 shadow-sm p-4 p-lg-5 mt-4">
-    <div class="col-12 text-center mb-4">
-        <h2 class="fw-bold">About Us</h2>
-        <p class="lead text-muted">
-            Our vision is to build a sustainable future by enabling communities to
-            identify, track, and recycle waste efficiently.
-            Together, we aim to create a cleaner, greener tomorrow.
-        </p>
-    </div>
-
-    <!-- Leadership Profiles -->
-    <div class="row text-center g-4">
-        <div class="col-md-3">
-            <div class="about-card p-3 rounded-4 shadow-sm">
-                <img src="@Url.Content("~/Content/images/ceo.png")" alt="CEO"
-                     class="img-fluid rounded-circle mb-3 profile-pic" />
-                <h5 class="fw-semibold">MD Rafiul Siddique</h5>
-                <p class="text-success m-0">Chief Executive Officer (CEO)</p>
-                <p class="text-muted small">ID: 20210204079</p>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="about-card p-3 rounded-4 shadow-sm">
-                <img src="@Url.Content("~/Content/images/coo.png")" alt="COO"
-                     class="img-fluid rounded-circle mb-3 profile-pic" />
-                <h5 class="fw-semibold">Umme Marium Prity</h5>
-                <p class="text-success m-0">Chief Operating Officer (COO)</p>
-                <p class="text-muted small">ID: 20210204098</p>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="about-card p-3 rounded-4 shadow-sm">
-                <img src="@Url.Content("~/Content/images/cfo.png")" alt="CFO"
-                     class="img-fluid rounded-circle mb-3 profile-pic" />
-                <h5 class="fw-semibold">Abdullah Al Jeshan</h5>
-                <p class="text-success m-0">Chief Financial Officer (CFO)</p>
-                <p class="text-muted small">ID: 20210104090</p>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="about-card p-3 rounded-4 shadow-sm">
-                <img src="@Url.Content("~/Content/images/cmo.png")" alt="CMO"
-                     class="img-fluid rounded-circle mb-3 profile-pic" />
-                <h5 class="fw-semibold">Mahade Hasan</h5>
-                <p class="text-success m-0">Chief Marketing Officer (CMO)</p>
-                <p class="text-muted small">ID: 20210204095</p>
-            </div>
-        </div>
-    </div>
+<section class="block" id="community">
+<div class="kicker">03 / Community</div>
+<div class="section-head"><h2>Across Dhaka</h2><a class="gc-btn" href="@(hub)#community">Join the community ↗</a></div>
+<div class="figures"><div><b>@Model.Kg.ToString("0.##") kg</b>Approved in the pilot</div><div><b>@Model.Pickups</b>Completed pickups</div><div><b>@Cycle.Areas.Length</b>Service areas</div></div>
+<div class="bulletins"><article><h3>Upcoming events</h3>
+@if(Model.Events.Count==0){<p>No events scheduled yet. Check back for the next cleanup.</p>}
+@foreach(var e in Model.Events){<p><time>@e.Day</time>@e.Text</p>}
+</article><article><h3>Community tips</h3>
+@if(Model.Tips.Count==0){<p>Have a sorting tip for your neighbours? Submit it for review in Community.</p>}
+@foreach(var tip in Model.Tips){<p><time>@tip.Day.Substring(0,10)</time>@tip.Text</p>}
+</article></div>
 </section>
-
-<!-- Extra CSS for Hover Effects -->
-<style>
-    .about-card {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        background: #ffffff;
-    }
-
-        .about-card:hover {
-            transform: translateY(-8px) scale(1.03);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-        }
-
-    .profile-pic {
-        max-height: 150px;
-        transition: transform 0.3s ease;
-    }
-
-    .about-card:hover .profile-pic {
-        transform: rotate(-2deg) scale(1.05);
-    }
-</style>
-
-<!-- Events & Posts -->
-<section class="row mt-4 g-4">
-    <div class="col-lg-6">
-        <div class="bg-white rounded-4 shadow-sm p-4">
-            <h4 class="mb-3 fw-bold">Upcoming Events</h4>
-            @foreach (var ev in Model.Events)
-            {
-                <div class="card border-0 shadow-sm mb-3 rounded-3">
-                    <div class="card-body d-flex align-items-start">
-                        <div class="me-3 fs-2">🗓️</div>
-                        <div>
-                            <div class="fw-semibold">@ev.Title</div>
-                            <div class="text-muted small">@ev.Date</div>
-                            <div class="text-muted small">@ev.Location</div>
-                        </div>
-                    </div>
-                </div>
-            }
-            <div class="text-muted small">No events yet — check back soon</div>
-        </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="bg-white rounded-4 shadow-sm p-4 h-100">
-            <h4 class="mb-3 fw-bold">Community Posts</h4>
-            @foreach (var post in Model.Posts)
-            {
-                <div class="card border-0 shadow-sm mb-3 rounded-3">
-                    <div class="card-body">
-                        <div class="fw-semibold">@post.Title</div>
-                        <div class="text-muted small">By @post.Author · @post.Date</div>
-                        <p class="mb-2 text-muted">@post.Snippet</p>
-                        <a href="#" class="text-success fw-semibold">Read More</a>
-                    </div>
-                </div>
-            }
-        </div>
-    </div>
+<section class="block questions" id="faq">
+<div><div class="kicker">04 / Help</div><h2>Before you book</h2><a href="@(hub)#help">Open a support ticket ↗</a></div>
+<div><details open><summary>Where are pickups available?</summary><p>The pilot covers @string.Join(", ",Cycle.Areas). Use fictional contact details. No collector will visit.</p></details>
+<details><summary>What should I leave out?</summary><p>Keep batteries, electronics, medical waste, chemicals, sharp objects and broken glass out of household collections. Contact a specialist for disposal.</p></details>
+<details><summary>Can I change or cancel a pickup?</summary><p>Open My pickups before collection starts and choose Reschedule or Cancel. You can also reschedule a missed pickup.</p></details>
+<details><summary>How do points work?</summary><p>Each approved kilogram earns ten points, rounded down per pickup. Choose an available reward in your account. These are pilot rewards with no cash value.</p></details>
+<details><summary>Will I receive money?</summary><p>No. You can review a simulated bKash or Nagad receipt. Never enter a wallet password, PIN or OTP.</p></details></div>
 </section>
+</div>

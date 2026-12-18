@@ -14,6 +14,12 @@ try {
         if ($detail -match '(?i)(Error Code 0x.{1,300}|Compiler Error Message:.{1,250}|Exception Details:.{1,250})') { Write-Output $Matches[1] }
         throw "Staff setup failed $($response.StatusCode) $title"
     }
+    $home=Invoke-WebRequest "$url/" -SkipHttpErrorCheck
+    if ($home.StatusCode -ne 200 -or $home.Content -notmatch 'Less waste' -or $home.Content -notmatch 'data-item="Paper"') {
+        $detail = [Net.WebUtility]::HtmlDecode(($home.Content -replace '(?s)<style.*?</style>|<[^>]+>',' ' -replace '\s+',' '))
+        throw "Homepage failed $($home.StatusCode) $($detail.Substring(0,[Math]::Min(550,$detail.Length)))"
+    }
+    Invoke-WebRequest "$url/Content/cycle/dhaka.svg" | Out-Null
     $recovery = Invoke-WebRequest "$url/Account/ForgotPassword"
     if (!$env:GITHUB_ACTIONS -or !$env:CYCLE_TEST_SQL) { throw 'Use the disposable CI instance' }
     $email = "$([guid]::NewGuid().ToString('N'))@example.test"

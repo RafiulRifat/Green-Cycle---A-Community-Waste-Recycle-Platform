@@ -1,58 +1,7 @@
-@{
-    ViewBag.Title = "Privacy Policy";
-    Layout = "~/Views/Shared/_Layout.cshtml";
-}
-
-<section class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-9">
-
-            <h1 class="display-4 fw-bold text-dark text-center mb-5">Privacy Policy</h1>
-
-            <!-- Data Collected -->
-            <div class="mb-4">
-                <h3 class="h4 fw-bold">Data Collected</h3>
-                <ul class="mt-3">
-                    <li>Personal information such as your name and email address</li>
-                    <li>Usage data including interactions with our website</li>
-                    <li>Photos uploaded for waste recognition</li>
-                    <li>Participation in challenges and recycling statistics</li>
-                </ul>
-            </div>
-
-            <!-- Cookies -->
-            <div class="mb-4">
-                <h3 class="h4 fw-bold">Cookies</h3>
-                <p class="text-muted mb-0">
-                    We use cookies to enhance your experience on our site and to analyze site performance.
-                </p>
-            </div>
-
-            <!-- OAuth -->
-            <div class="mb-4">
-                <h3 class="h4 fw-bold">OAuth (Google)</h3>
-                <p class="text-muted mb-0">
-                    If you choose to log in via Google, we will receive your name and email address as
-                    permitted by your Google account settings.
-                </p>
-            </div>
-
-            <!-- Contact -->
-            <div class="mb-5">
-                <h3 class="h4 fw-bold">Contact Email</h3>
-                <p class="text-muted">
-                    If you have any questions about this policy, please contact us at
-                    <a href="mailto:contact@greencycle.com">contact@greencycle.com</a>.
-                </p>
-            </div>
-
-            <div class="text-center">
-                <a href="@Url.Action("Index","Home")" class="btn btn-success px-4">Back to Home</a>
-            </div>
-
-            <div class="text-center text-muted small mt-5">
-                © @DateTime.Now.Year GreenCycle
-            </div>
-        </div>
-    </div>
-</section>
+ï»¿@{ViewBag.Title="Privacy";}
+<article class="gc-info"><h1>Privacy in the pilot</h1><p>GreenCycle is a portfolio application. Use fictional pickup details and a unique password. There are no real collections or payments.</p>
+<h2>Account and pickup information</h2><p>SQL Server stores account details, password hashes, pickup addresses, phone numbers, weights and transaction history. Administrators can review pickups and support tickets. Assigned collectors see the details needed for active stops.</p>
+<h2>What others see</h2><p>Approved community posts, events and combined collection totals appear on the public homepage. Never submit private information in a tip. The leaderboard uses anonymous labels.</p>
+<h2>Browser and location</h2><p>Sign-in uses a secure cookie. The pickup hub remembers language and alert preferences in your browser. Opening directions sends the chosen destination to Google Maps. The machine map uses external map tiles.</p>
+<h2>Your choices</h2><p>Update your profile and download your account details under Manage Profile. Request corrections or deletion through Support. Account records do not expire automatically.</p>
+<a class="gc-btn" href="@Url.Action("Index","Cycle")#help">Open support</a></article>

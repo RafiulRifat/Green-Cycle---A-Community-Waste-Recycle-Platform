@@ -130,7 +130,7 @@ namespace Green_Cycle.Controllers
                 await UserManager.AddToRoleAsync(user.Id, "User");
 
                 await SignInManager.SignInAsync(user, isPersistent: false, rememberBrowser: false);
-                return RedirectToAction("Index", "Home");
+                return RedirectToLocal(Request.QueryString["returnUrl"]);
             }
 
             foreach (var e in result.Errors) ModelState.AddModelError("", e);
@@ -381,7 +381,7 @@ namespace Green_Cycle.Controllers
         private ActionResult RedirectToLocal(string returnUrl)
             => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
                ? (ActionResult)Redirect(returnUrl)
-               : RedirectToAction("Index", "Home");
+               : RedirectToAction("Index", "Cycle");
 
         // Ensure a role exists before assigning
         private async Task EnsureRoleExists(string roleName)

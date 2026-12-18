@@ -28,13 +28,7 @@ namespace Green_Cycle.Controllers
 
         public ActionResult Index(){ return View(); }
 
-        Dictionary<string,int> Rates()
-        {
-            var result = new Dictionary<string,int>(Cycle.Rates);
-            foreach (var setting in db.Entries.AsNoTracking().Where(x=>x.Kind=="rate"))
-                result[setting.Text] = setting.Cost;
-            return result;
-        }
+        Dictionary<string,int> Rates() => Cycle.CurrentRates(db);
 
         Dictionary<string,int> Stock()
         {

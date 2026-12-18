@@ -4,27 +4,16 @@ namespace Green_Cycle.Models.ViewModels.Home
 {
     public class HomeIndexViewModel
     {
-        public string CO2Saved { get; set; }
-        public string ItemsRecycled { get; set; }
-        public int ChallengesJoined { get; set; }
-
-        public List<EventItem> Events { get; set; }
-        public List<PostItem> Posts { get; set; }
+        public Dictionary<string,int> Rates { get; set; }
+        public int Pickups { get; set; }
+        public decimal Kg { get; set; }
+        public List<Notice> Events { get; set; }
+        public List<Notice> Tips { get; set; }
     }
 
-    public class EventItem
+    public class Notice
     {
-        public string Title { get; set; }
-        public string Date { get; set; }
-        public string Location { get; set; }
-        public string Icon { get; set; }
-    }
-
-    public class PostItem
-    {
-        public string Title { get; set; }
-        public string Author { get; set; }
-        public string Date { get; set; }
-        public string Snippet { get; set; }
+        public string Day { get; set; }
+        public string Text { get; set; }
     }
 }

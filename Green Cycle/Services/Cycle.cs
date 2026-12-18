@@ -81,6 +81,13 @@ namespace Green_Cycle.Services
         public static readonly Dictionary<string,int> Rates = new Dictionary<string,int> {
             {"Paper",15},{"Plastic",25},{"Metal",40},{"Glass",5},{"Cardboard",12},{"Textiles",10}
         };
+        public static Dictionary<string,int> CurrentRates(CycleDb db)
+        {
+            var rates = new Dictionary<string,int>(Rates);
+            foreach (var item in db.Entries.AsNoTracking().Where(x=>x.Kind=="rate"))
+                if (item.Text!=null && rates.ContainsKey(item.Text)) rates[item.Text]=item.Cost;
+            return rates;
+        }
         public static readonly Dictionary<string,int> Rewards = new Dictionary<string,int> {
             {"Canvas tote",50},{"Steel bottle",100},{"Compost kit",150}
         };

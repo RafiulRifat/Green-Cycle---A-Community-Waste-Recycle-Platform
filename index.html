@@ -301,6 +301,14 @@ async function load(){
    if(mvc)updateAlerts();
   }
   render();
+  if(mvc && role==='Resident'){
+   const query=new URLSearchParams(location.search);
+   if(query.get('book')==='1'){
+    const m=query.get('material'),n=Number(query.get('kg')),area=query.get('area');
+    history.replaceState(null,'',location.pathname+location.hash);
+    booking(Object.hasOwn(state.rates,m)?m:'Paper',false,n>=0.1&&n<=200?Number(n.toFixed(2)):5,state.areas.includes(area)?area:'');
+   }
+  }
  }catch(e){root.innerHTML='<main><h2>Unable to load your records</h2><p>Check your connection, sign-in or browser storage.</p>'+btn('refresh','Retry')+'</main>'}
 }
 async function apply(c){
@@ -426,10 +434,10 @@ function estimate(){
  const rate=state.rates[f.Material.value],n=Number(f.Kg.value);
  dest.textContent=f.Kg.validity.valid?money(rate*n)+' estimate · '+money(rate)+'/kg · '+Math.floor(n*10+1e-8)+' pts':'Enter a valid weight';
 }
-function booking(material,only=false,n=5){
+function booking(material,only=false,n=5,area=''){
  const start=`<div class="pair">${select('Material','Material',Object.keys(state.rates),material)}${weight(n)}</div><output aria-live="polite"></output>`;
  const contact=hosted?'<small>Pilot · Use fictional details only. No real collections.</small>':demo?'<small>Demo · Fictional contact details only. This stays in your browser.</small>':'';
- const end=`<div class="pair">${select('Area','Area',state.areas)}${field('Phone','Mobile number',`type="tel" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" ${(demo||hosted)?'value="01700000000"':''}`)}</div>
+ const end=`<div class="pair">${select('Area','Area',state.areas,area)}${field('Phone','Mobile number',`type="tel" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" ${(demo||hosted)?'value="01700000000"':''}`)}</div>
  ${field('Address','Pickup address',`minlength="5" maxlength="150" placeholder="House, road and block" ${(demo||hosted)?'value="Demo home, Sector 7"':''}`)}
  <div class="pair">${scheduleFields()}</div>
  ${select('Method','Simulated payout',['bKash','Nagad'])}
