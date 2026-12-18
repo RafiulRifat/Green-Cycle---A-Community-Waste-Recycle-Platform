@@ -2,7 +2,15 @@
 
 A household recycling and pickup pilot for Dhaka built with ASP.NET MVC 5, Identity, Entity Framework 6 and SQL Server. The portal uses plain JavaScript and CSS with a local SVG illustration.
 
-[Open the interactive demo](https://rafiulrifat.github.io/Green-Cycle---A-Community-Waste-Recycle-Platform/) · [Source branch](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/tree/codex/green-cycle-bd) · [Build checks](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/actions/workflows/verify.yml)
+[Open the ASP.NET MVC site](https://greencycle-bd.tryasp.net/) · [Standalone simulation](https://rafiulrifat.github.io/Green-Cycle---A-Community-Waste-Recycle-Platform/) · [Source branch](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/tree/codex/green-cycle-bd) · [Build checks](https://github.com/RafiulRifat/Green-Cycle---A-Community-Waste-Recycle-Platform/actions/workflows/verify.yml)
+
+## Scheduling in the MVC portal
+
+Search the material guide in English or Bangla, choose a weight and area, then sign in to review the request. Rates come from the dispatch settings. Previously booked times are disabled for the resident. A collector still needs to be assigned by dispatch.
+
+Search Pickups using a receipt reference, area, material, date or status. Book again starts a new request at current rates. Contact details are only filled on request from that resident's own history. Copy recycling summary omits address, mobile, reference and payout details. The full printable receipt includes contact details and should be kept private.
+
+This is a portfolio pilot. Use fictional contact data. No actual collections, payments or reward deliveries take place.
 
 ## Windows release
 

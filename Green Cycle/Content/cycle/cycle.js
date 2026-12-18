@@ -27,6 +27,7 @@ const tile=(k,t)=>`<i class="tile ${k}">${icon(k)}</i>${t}`;
 function toast(text){notice.textContent=text;notice.hidden=false;clearTimeout(timer);timer=setTimeout(()=>notice.hidden=true,3500)}
 function show(title,body){
  modal.innerHTML=`<div class="head"><h2>${title}</h2><button type="button" data-op="close" aria-label="Close" class="plain">${icon('close')}</button></div>${body}<div id="error" role="alert"></div>`;
+ checkSchedule();
  if(mvc)localize(modal);
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;
@@ -116,7 +117,7 @@ let pickupSearch='';
 function matchingJobs(){
  let items=filter==='All'?state.jobs:filter==='Active'?active():state.jobs.filter(x=>x.Status===filter);
  if(role==='Collector'||role==='Admin')items=[...items].sort((a,b)=>(a.Day+a.Slot).localeCompare(b.Day+b.Slot));
- const search=pickupSearch.trim().toLowerCase();
+ const search=pickupSearch.trim().toLowerCase().replace(/^gc-/,'');
  return items.filter(p=>[p.Id,p.Material,p.Area,p.Day,p.Slot,p.Status,p.CollectorName].join(' ').toLowerCase().includes(search));
 }
 function jobsView(){
@@ -163,11 +164,26 @@ function select(name,caption,items,current){
 }
 const field=(name,label,attrs='')=>`<label>${label}<input name="${name}" required ${attrs}></label>`;
 const dateField=(date=day(1))=>field('Day','Date · Dhaka',`type="date" min="${day(1)}" max="${day(30)}" value="${date}"`);
+function checkSchedule(){
+ const f=modal.querySelector('form');
+ if(!f||!['book','reschedule'].includes(f.dataset.action))return;
+ const slots=f.elements.Slot;
+ const submit=f.querySelector('button.primary');
+ if(!slots){submit.disabled=true;return}
+ const busy=own().filter(p=>p.Day===f.elements.Day.value&&!['Missed','Cancelled'].includes(p.Status));
+ const available=Array.from(slots.options).filter(o=>{
+   o.disabled=busy.some(p=>p.Slot===o.value);
+   return !o.disabled;
+ });
+ if(!available.some(o=>o.selected))slots.value=available[0]?.value||'';
+ submit.disabled=!available.length;
+ f.querySelector('.slot-hint').textContent=!available.length?'Your slots are full. Choose another day.':busy.length?'Times you already booked are unavailable.':'';
+}
 function scheduleFields(){
  const used=new Set(own().filter(p=>!['Missed','Cancelled'].includes(p.Status)).map(p=>p.Day+p.Slot));
  for(let i=1;i<=30;i++){
   const when=day(i),slot=state.slots.find(s=>!used.has(when+s));
-  if(slot)return dateField(when)+select('Slot','Time slot',state.slots,slot);
+  if(slot)return dateField(when)+select('Slot','Time slot',state.slots,slot)+'<small class="slot-hint" role="status"></small>';
  }
  return empty('No available slots in the next 30 days.');
 }
@@ -207,7 +223,10 @@ function detail(p){
  if(admin&&p.Status==='Disputed')add('review','Review weight','primary');
  if(ownJob&&(pending||p.Status==='Missed'))add('reschedule','Reschedule');
  if(ownJob&&pending)add('cancel','Cancel pickup');
- if(complete)add('print','Print / Save PDF','primary');
+ if(complete){
+   add('print','Print / Save PDF','primary');
+   if(ownJob&&navigator.clipboard)add('summary','Copy recycling summary');
+ }
  else if(pending)add('calendar','Calendar reminder');
  const history=state.changes.filter(c=>c.PickupId===p.Id).map(c=>`<div class="rank">${esc(c.State)}<small>${esc(c.Time)}</small></div>`).join('');
  show(complete?'Pickup receipt':'Pickup details',`${pill(p.Status)} <small>GC-${id.slice(0,8).toUpperCase()}</small>
@@ -238,6 +257,14 @@ async function click(op,id){
  case 'refresh':modal.close();await load();break;
  case 'close':modal.close();break;
  case 'alerts':alerts();break;
+ case 'summary':
+  if(p&&p.Owner===state.me&&p.Status==='Completed'){
+    try{
+      await navigator.clipboard.writeText('GreenCycle pilot | '+p.Material+' | '+p.Actual+' kg | '+points(p)+' eco points | Simulated pickup');
+      toast('Copied without contact or payment details');
+    }catch{toast('Clipboard unavailable. Use Print / Save PDF.')}
+  }
+  break;
  case 'print':window.print();break;
  case 'calendar':calendar(p);break;
  case 'signout':if(mvc)document.getElementById('signout').requestSubmit();break;
@@ -268,7 +295,7 @@ async function click(op,id){
  }
 }
 document.addEventListener('click',e=>{const target=e.target.closest('[data-op]');if(target&&!busy)click(target.dataset.op,target.dataset.id)});
-document.addEventListener('input',e=>{if(e.target.id==='pickup-search'){pickupSearch=e.target.value;const results=document.getElementById('pickup-results');results.innerHTML=list(matchingJobs());if(mvc)localize(results)}else if(e.target.id==='search')rates(e.target.value);else if(modal.open)estimate()});
+document.addEventListener('input',e=>{if(e.target.id==='pickup-search'){pickupSearch=e.target.value;const results=document.getElementById('pickup-results');results.innerHTML=list(matchingJobs());if(mvc)localize(results)}else if(e.target.id==='search')rates(e.target.value);else if(modal.open){if(e.target.name==='Day')checkSchedule();estimate()}});
 modal.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,c={Op:f.dataset.action,Id:f.dataset.id,...Object.fromEntries(new FormData(f))};

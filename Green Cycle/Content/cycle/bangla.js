@@ -1,6 +1,9 @@
 'use strict';
 // Translate interface labels only. Form values, names, addresses and messages stay as entered.
 const bnLabels={
+ 'Book again':'আবার বুক করুন','Sign out':'সাইন আউট','Users & roles':'ব্যবহারকারী ও ভূমিকা','Drop-off points':'জমা দেওয়ার স্থান','Daily routes':'দৈনিক রুট',
+ 'Copy recycling summary':'রিসাইক্লিং সারাংশ কপি করুন','Search by reference, date, area, material or status':'নম্বর, তারিখ, এলাকা, উপাদান বা অবস্থা দিয়ে খুঁজুন',
+ 'Your slots are full. Choose another day.':'সময় খালি নেই। অন্য দিন বেছে নিন।','Times you already booked are unavailable.':'আগে বুক করা সময় বাদ দেওয়া হয়েছে।',
  'Overview':'সারাংশ','Pickups':'সংগ্রহ','Recycling guide':'রিসাইক্লিং নির্দেশিকা','Rewards':'পুরস্কার','Community':'কমিউনিটি','Support':'সহায়তা',
  'My account':'আমার অ্যাকাউন্ট','Refresh':'আবার দেখুন','Enable desktop alerts':'নোটিফিকেশন চালু করুন','Disable desktop alerts':'নোটিফিকেশন বন্ধ করুন',
  'Resident':'বাসিন্দা','Collector':'সংগ্রাহক','Admin':'প্রশাসক','HOUSEHOLD RECYCLING':'গৃহস্থালি পুনর্ব্যবহার',
