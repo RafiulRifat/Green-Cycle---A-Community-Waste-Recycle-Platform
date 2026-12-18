@@ -76,7 +76,7 @@ class ControllerSql
         var price=new Command{Op="rate",Material="Metal",Text="53"};
         Execute("Resident",price,false);Execute("Admin",price);
         using(var snapshot=new CycleDb())
-            if(snapshot.Pickups.Single().Rate!=40)throw new Exception("Rate snapshot");
+            if(snapshot.Pickups.Single(x=>x.Owner=="Resident").Rate!=40)throw new Exception("Rate snapshot");
         Execute("Admin",new Command{Op="capacity",Text="1"});
         cmd.Address="Second house";Execute("Other",cmd);
         using(var snapshot=new CycleDb())
