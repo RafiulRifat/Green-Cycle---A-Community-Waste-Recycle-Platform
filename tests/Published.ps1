@@ -15,9 +15,35 @@ try {
         throw "Staff setup failed $($response.StatusCode) $title"
     }
     $recovery = Invoke-WebRequest "$url/Account/ForgotPassword"
+    if (!$env:GITHUB_ACTIONS -or !$env:CYCLE_TEST_SQL) { throw 'Use the disposable CI instance' }
+    $email = "$([guid]::NewGuid().ToString('N'))@example.test"
+    $password = 'Gc9!' + [guid]::NewGuid().ToString('N')
     foreach ($page in 'Register','Login') {
-        $form = Invoke-WebRequest "$url/Account/$page"
-        if ($form.Content -notmatch '__RequestVerificationToken' -or $form.Content -notmatch 'name="Password"') { throw "Missing $page form" }
+        $handler = [Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $client = [Net.Http.HttpClient]::new($handler)
+        try {
+            $uri = "$url/Account/$page"
+            $html = $client.GetStringAsync($uri).GetAwaiter().GetResult()
+            $token = [regex]::Match($html,'name="__RequestVerificationToken"[^>]*value="([^"]+)"').Groups[1].Value
+            if (!$token -or $html -notmatch 'name="Password"') { throw "Missing $page form" }
+            $fields = [Collections.Generic.Dictionary[string,string]]::new()
+            $fields.Add('__RequestVerificationToken',$token)
+            $fields.Add('Email',$email)
+            $fields.Add('Password',$password)
+            if ($page -eq 'Register') {
+                $fields.Add('FullName','Windows Test Resident')
+                $fields.Add('ConfirmPassword',$password)
+            }
+            $data = [Net.Http.FormUrlEncodedContent]::new($fields)
+            $result = $client.PostAsync($uri,$data).GetAwaiter().GetResult()
+            if ([int]$result.StatusCode -ne 302 -or !$result.Headers.Contains('Set-Cookie')) {
+                throw "$page failed to establish a session ($([int]$result.StatusCode))"
+            }
+            $cookies = $result.Headers.GetValues('Set-Cookie')
+            if (!($cookies -match 'ApplicationCookie=.*secure.*httponly|ApplicationCookie=.*httponly.*secure')) { throw "Missing secure Identity cookie after $page" }
+            Write-Output "$page returned a secure Identity cookie"
+        } finally { $client.Dispose() }
     }
     $operations = Invoke-WebRequest "$url/Content/cycle/operations.js"
     if ($operations.Content -notmatch 'function operations') { throw 'Missing dispatch controls' }
