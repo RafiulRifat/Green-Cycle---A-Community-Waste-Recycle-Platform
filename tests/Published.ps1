@@ -15,6 +15,12 @@ try {
         throw "Staff setup failed $($response.StatusCode) $title"
     }
     $recovery = Invoke-WebRequest "$url/Account/ForgotPassword"
+    foreach ($page in 'Register','Login') {
+        $form = Invoke-WebRequest "$url/Account/$page"
+        if ($form.Content -notmatch '__RequestVerificationToken' -or $form.Content -notmatch 'name="Password"') { throw "Missing $page form" }
+    }
+    $operations = Invoke-WebRequest "$url/Content/cycle/operations.js"
+    if ($operations.Content -notmatch 'function operations') { throw 'Missing dispatch controls' }
     if ($recovery.Content -notmatch 'name="Code"' -or $recovery.Content -notmatch '__RequestVerificationToken') { throw 'Missing recovery form' }
     $asset=Invoke-WebRequest "$url/Content/cycle/cycle.js"
     if ($asset.StatusCode -ne 200) { throw 'Missing browser script' }

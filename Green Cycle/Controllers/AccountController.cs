@@ -64,7 +64,8 @@ namespace Green_Cycle.Controllers
                         return RedirectToLocal(returnUrl);
                     }
                 case SignInStatus.LockedOut:
-                    return View("Lockout");
+                    ModelState.AddModelError("", "Too many attempts. Please try again later.");
+                    return View(model);
                 case SignInStatus.RequiresVerification:
                     ModelState.AddModelError("", "Two-factor verification required.");
                     return View(model);
@@ -168,7 +169,7 @@ namespace Green_Cycle.Controllers
                 }
                 return RedirectToLocal(returnUrl);
             }
-            if (signIn == SignInStatus.LockedOut) return View("Lockout");
+            if (signIn == SignInStatus.LockedOut) return RedirectToAction("Login");
 
             // Create/link a local user if needed
             // Prefer provider-supplied email; fall back to common claim types
@@ -255,16 +256,6 @@ namespace Green_Cycle.Controllers
             if (user == null) return new HttpStatusCodeResult(404);
 
             user.FullName = model.FullName;
-
-            if (user.TwoFactorEnabled != model.TwoFactorEnabled)
-            {
-                var tfa = await UserManager.SetTwoFactorEnabledAsync(user.Id, model.TwoFactorEnabled);
-                if (!tfa.Succeeded)
-                {
-                    foreach (var e in tfa.Errors) ModelState.AddModelError("", e);
-                    return View(model);
-                }
-            }
 
             var update = await UserManager.UpdateAsync(user);
             if (update.Succeeded)

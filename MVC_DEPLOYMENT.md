@@ -23,6 +23,10 @@ Use an empty new path. The package is the IIS application root. Keep the origina
 
 ## Staff setup and acceptance
 
+After sign-in, open Manage Profile and save a recovery code privately. Codes expire in 90 days. Issuing another code or changing the password invalidates earlier codes. Configure stable, private ASP.NET machine keys on the host for continuity across instances. Never commit keys. Google sign-in and email or SMS second factors are unavailable without configured providers.
+
+The pickup hub starts with sample rates, ten units per reward and four stops per collector per shift. Administrators can edit these values under Rates & inventory. Changing a rate leaves booked prices intact. The monthly CSV includes material totals without resident names or contact details. Route planning groups active stops by date, shift and area. Directions open Google Maps with the selected address. Desktop notifications require permission and an open overview or pickups page. No continuous GPS tracking or background push service runs.
+
 Sign in as the initial administrator over HTTPS. In Users & Roles choose Collector or Admin, then Generate one-time link. Copy the plain text from the new tab privately. The recipient opens that URL and registers a fresh email. A link expires in seven days and works once. Public signup remains a regular User and appears as Resident in the hub.
 
 In separate sessions, book a pickup as Resident, assign it as Admin, weigh it as Collector and approve it as Resident. Confirm a second approval fails and a second resident cannot see the booking. Verify reward balance and receipt. Use fictional details. bKash and Nagad payouts are simulations.

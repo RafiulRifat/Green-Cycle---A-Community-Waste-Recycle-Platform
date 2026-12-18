@@ -13,6 +13,7 @@
             @using (Html.BeginForm("Login", "Account", FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger" })
 
                 <!-- Email -->
                 <div class="mb-3">
@@ -36,16 +37,6 @@
 
                 <button type="submit" class="btn btn-success w-100 py-2 mb-3">Sign in</button>
             }
-
-            <div class="text-center text-muted mb-3">or</div>
-
-            <!-- External login (Google example) -->
-            <div class="d-grid mb-3">
-                <a href="@Url.Action("ExternalLogin", "Account", new { provider = "Google" })"
-                   class="btn btn-outline-secondary w-100 py-2">
-                    Continue with Google
-                </a>
-            </div>
 
             <!-- Links -->
             <div class="d-flex justify-content-between small">
