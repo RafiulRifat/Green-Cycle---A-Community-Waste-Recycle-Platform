@@ -371,10 +371,16 @@ function goal(){
  const value=+done().filter(p=>p.Closed?.slice(0,7)===day().slice(0,7)).reduce((n,p)=>n+p.Actual,0).toFixed(2);
  return `<div class="goal"><strong>${value} kg</strong> / 30 kg<progress max="30" value="${value}"></progress><small>${value>=30?'Monthly goal reached!':+((30-value).toFixed(2))+' kg left this month'}</small></div>`;
 }
-function jobsView(){
+let pickupSearch='';
+function matchingJobs(){
  let items=filter==='All'?state.jobs:filter==='Active'?active():state.jobs.filter(x=>x.Status===filter);
  if(role==='Collector'||role==='Admin')items=[...items].sort((a,b)=>(a.Day+a.Slot).localeCompare(b.Day+b.Slot));
- return `<div class="head"><h1>Pickups</h1>${role==='Resident'?book():''}</div><div class="row tabs">${['All','Active','Completed','Cancelled'].map(f=>btn('filter',f,f,f===filter?'primary':'')).join('')}</div>${panel(filter+' pickups',list(items))}`;
+ const search=pickupSearch.trim().toLowerCase();
+ return items.filter(p=>[p.Id,p.Material,p.Area,p.Day,p.Slot,p.Status,p.CollectorName].join(' ').toLowerCase().includes(search));
+}
+function jobsView(){
+ const items=matchingJobs();
+ return `<div class="head"><h1>Pickups</h1>${role==='Resident'?book():''}</div><div class="row tabs">${['All','Active','Completed','Cancelled'].map(f=>btn('filter',f,f,f===filter?'primary':'')).join('')}</div>${panel(filter+' pickups','<label>Search by reference, date, area, material or status<input type="search" id="pickup-search" value="'+esc(pickupSearch)+'" /></label><div id="pickup-results">'+list(items)+'</div>')}`;
 }
 function guide(){
  return `<div class="head"><h1>Recycling guide</h1>${btn('estimate','Estimate value','','primary')}</div>
@@ -436,7 +442,8 @@ function estimate(){
 }
 function booking(material,only=false,n=5,area=''){
  const start=`<div class="pair">${select('Material','Material',Object.keys(state.rates),material)}${weight(n)}</div><output aria-live="polite"></output>`;
- const contact=hosted?'<small>Pilot · Use fictional details only. No real collections.</small>':demo?'<small>Demo · Fictional contact details only. This stays in your browser.</small>':'';
+ const previous=mvc&&state.jobs.find(p=>p.Owner===state.me&&p.Address&&p.Phone&&(!area||area===p.Area));
+ const contact=mvc?'<small>Portfolio pilot · Use fictional details only. No real collections.</small>'+(previous?'<button type="button" data-op="reuse" data-id="'+esc(previous.Id)+'">Use previous contact · '+esc(previous.Area)+'</button>':''):hosted?'<small>Pilot · Use fictional details only. No real collections.</small>':demo?'<small>Demo · Fictional contact details only. This stays in your browser.</small>':'';
  const end=`<div class="pair">${select('Area','Area',state.areas,area)}${field('Phone','Mobile number',`type="tel" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" ${(demo||hosted)?'value="01700000000"':''}`)}</div>
  ${field('Address','Pickup address',`minlength="5" maxlength="150" placeholder="House, road and block" ${(demo||hosted)?'value="Demo home, Sector 7"':''}`)}
  <div class="pair">${scheduleFields()}</div>
@@ -450,6 +457,7 @@ function detail(p){
  const pending=['Requested','Assigned'].includes(p.Status), complete=p.Status==='Completed',n=p.Actual||p.Kg;
  const actions=[];
  const add=(op,label,cls='')=>actions.push(btn(op,label,id,cls));
+ if(ownJob&&role==='Resident'&&(complete||p.Status==='Cancelled'))add('repeat','Book again','primary');
  if(admin&&pending)add('assign','Assign collector','primary');
  if(mvc&&driver&&p.Address&&['Assigned','En route'].includes(p.Status))actions.push('<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.Address+', '+p.Area+', Dhaka, Bangladesh')+'">Directions in Google Maps ↗</a>');
  if(driver&&p.Status==='Assigned')add('start','Start pickup','primary');
@@ -495,10 +503,14 @@ async function click(op,id){
  case 'profile':
   show(esc(state.name),`<p>${role} · Dhaka</p>${hosted?btn('logout','Sign out'):demo?'<p>This local demo uses sample records. All roles share this browser. Do not enter private information.</p>'+btn('reset','Reset demo'):'<a href="'+esc(root.dataset.home)+'">Back to Green Cycle</a>'}<p><a href="#help" data-op="close">Contact support</a></p>`);break;
  case 'reset':show('Reset local demo?',form('reset','','<p>Replace the pickup and community records saved by this demo with sample data?</p>','Reset now'));break;
- case 'role':if(demo){role=id;filter='All';location.hash='home';await load()}break;
+ case 'role':if(demo){role=id;filter='All';pickupSearch='';location.hash='home';await load()}break;
  case 'filter':filter=id;render();break;
  case 'estimate':booking('Paper',true);break;
  case 'book':booking(id||'Paper');break;
+ case 'reuse':
+  if(mvc&&p&&p.Owner===state.me)for(const key of ['Phone','Address','Area'])modal.querySelector('[name="'+key+'"]').value=p[key];
+  break;
+ case 'repeat':if(p&&p.Owner===state.me&&role==='Resident')booking(p.Material,false,p.Kg,p.Area);break;
  case 'detail':detail(p);break;
  case 'assign':
   show('Assign collector',Object.keys(state.drivers).length?form(op,id,select('Collector','Collector',mvc?Object.fromEntries(Object.entries(state.drivers).map(([key,name])=>[key,name+' · '+state.jobs.filter(x=>x.Id!==id&&x.Collector===key&&x.Day===p.Day&&x.Slot===p.Slot&&!['Cancelled','Missed'].includes(x.Status)).length+'/'+state.capacity+' stops'])):state.drivers,p.Collector),'Assign pickup'):hosted?'<p>Ask the collector to claim their private setup link, then refresh.</p>':'<p>Assign the Collector role in Users & Roles first.</p>');break;
@@ -514,7 +526,7 @@ async function click(op,id){
  }
 }
 document.addEventListener('click',e=>{const target=e.target.closest('[data-op]');if(target&&!busy)click(target.dataset.op,target.dataset.id)});
-document.addEventListener('input',e=>{if(e.target.id==='search')rates(e.target.value);else if(modal.open)estimate()});
+document.addEventListener('input',e=>{if(e.target.id==='pickup-search'){pickupSearch=e.target.value;const results=document.getElementById('pickup-results');results.innerHTML=list(matchingJobs());if(mvc)localize(results)}else if(e.target.id==='search')rates(e.target.value);else if(modal.open)estimate()});
 modal.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,c={Op:f.dataset.action,Id:f.dataset.id,...Object.fromEntries(new FormData(f))};
