@@ -48,7 +48,7 @@
 
             <div class="text-center small mt-3">
                 Already have an account?
-                <a href="@Url.Action("Login","Account")" class="text-success fw-semibold text-decoration-none">Sign in</a>
+                <a href="@Url.Action("Login","Account",new { returnUrl=Request.QueryString["returnUrl"] })" class="text-success fw-semibold text-decoration-none">Sign in</a>
             </div>
         </div>
     </div>
