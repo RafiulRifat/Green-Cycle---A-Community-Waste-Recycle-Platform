@@ -5,7 +5,7 @@ namespace Green_Cycle.Data
 {
     public class GreenCycleContext : DbContext
     {
-        public GreenCycleContext() : base("GreenCycleContext") { }
+        public GreenCycleContext() : base(Green_Cycle.App_Start.HostedDatabase.Connection("GreenCycleContext")) { }
 
         // Catalog & geography
         public DbSet<Material> Materials { get; set; }        // if you have Material; ok to add later

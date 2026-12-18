@@ -13,7 +13,11 @@ nuget restore "Green Cycle.sln"
 
 Use an empty new path. The package is the IIS application root. Keep the original archive for rollback. Never serve the Git repository or put real credentials in its configuration files.
 
-## Configure Windows before going live
+## Free hosting with one SQL Server database
+
+Use a dedicated, empty SQL Server database. Add a connection string named `GreenCycleHosted` using provider `System.Data.SqlClient` to the deployed Web.config only. Supply the provider connection details privately, including MultipleActiveResultSets=True. This switches all three EF contexts to that database. The first request provisions all models together, then initializes the catalog and Identity roles. The application refuses unrelated populated databases. Back up the database before upgrades. This mode does not run automatic migrations or import data from other installations. Set bootstrap credentials privately through the hosting environment if needed, then remove them. Keep HTTPS enabled.
+
+## Configure Windows with three databases
 
 1. Use IIS with ASP.NET 4.x, static content, an integrated CLR v4 application pool and a valid HTTPS binding. The Identity cookie requires HTTPS. Redirect HTTP to HTTPS at the host.
 2. The packaged Web.config uses development LocalDB defaults. Configure three distinct SQL Server connections privately in the deployed copy. DefaultConnection holds Identity and legacy routes, GreenCycleContext holds the catalog and CycleOperations holds household pickups, history and community records.

@@ -16,6 +16,11 @@ namespace Green_Cycle
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             BundleConfig.RegisterBundles(BundleTable.Bundles); // REQUIRED
 
+            if (App_Start.HostedDatabase.Enabled)
+            {
+                App_Start.HostedDatabase.Initialize();
+                return;
+            }
             // ---- EF6: choose ONE initializer strategy ----
             // Recommended (with Code-First Migrations in /Data/Migrations):
             Database.SetInitializer(

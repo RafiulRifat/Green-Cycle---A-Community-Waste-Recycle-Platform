@@ -33,7 +33,7 @@ namespace Green_Cycle.Models
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext()
-            : base("DefaultConnection", throwIfV1Schema: false)
+            : base(Green_Cycle.App_Start.HostedDatabase.Connection("DefaultConnection"), throwIfV1Schema: false)
         {
         }
 

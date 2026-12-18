@@ -61,8 +61,30 @@ jobs:
           $testSite = Join-Path $env:RUNNER_TEMP 'MvcTest'
           Copy-Item "$env:RUNNER_TEMP/MvcSite" $testSite -Recurse
           $config = Join-Path $testSite 'Web.config'
-          (Get-Content $config -Raw).Replace('MSSQLLocalDB',$env:CYCLE_TEST_SQL) | Set-Content $config
+          $sql = [System.Data.SqlClient.SqlConnection]::new("Data Source=(LocalDB)\$env:CYCLE_TEST_SQL;Initial Catalog=master;Integrated Security=True")
+          $sql.Open()
+          try {
+            $cmd = $sql.CreateCommand()
+            $cmd.CommandText = 'CREATE DATABASE GreenCycleSharedTest'
+            $cmd.ExecuteNonQuery()
+          } finally { $sql.Dispose() }
+          [xml]$settings = Get-Content $config -Raw
+          $hosted = $settings.CreateElement('add')
+          $hosted.SetAttribute('name','GreenCycleHosted')
+          $hosted.SetAttribute('providerName','System.Data.SqlClient')
+          $hosted.SetAttribute('connectionString',"Data Source=(LocalDB)\$env:CYCLE_TEST_SQL;Initial Catalog=GreenCycleSharedTest;Integrated Security=True;MultipleActiveResultSets=True")
+          $null = $settings.configuration.connectionStrings.AppendChild($hosted)
+          $settings.Save($config)
           ./tests/Published.ps1 -Site $testSite
+          $sql = [System.Data.SqlClient.SqlConnection]::new($hosted.connectionString)
+          $sql.Open()
+          try {
+            $cmd = $sql.CreateCommand()
+            $cmd.CommandText = "SELECT COUNT(*) FROM sys.tables WHERE name IN ('AspNetUsers','Machines','Pickups','GreenCycleInstall')"
+            if ($cmd.ExecuteScalar() -ne 4) { throw 'Shared database setup incomplete' }
+            $cmd.CommandText = 'SELECT COUNT(*) FROM dbo.AspNetUsers'
+            if ($cmd.ExecuteScalar() -lt 1) { throw 'No resident in shared database' }
+          } finally { $sql.Dispose() }
       - uses: actions/upload-artifact@v4
         with:
           name: GreenCycle-MVC5-IIS

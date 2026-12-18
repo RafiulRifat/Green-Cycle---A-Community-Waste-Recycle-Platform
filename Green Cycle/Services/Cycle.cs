@@ -10,7 +10,7 @@ namespace Green_Cycle.Services
     // Separate schema so an existing Identity or machine database is never recreated.
     public class CycleDb : DbContext
     {
-        public CycleDb() : base("name=CycleOperations") { }
+        public CycleDb() : base(Green_Cycle.App_Start.HostedDatabase.Connection("name=CycleOperations")) { }
         public DbSet<Pickup> Pickups { get; set; }
         public DbSet<Entry> Entries { get; set; }
         public DbSet<Change> Changes { get; set; }
