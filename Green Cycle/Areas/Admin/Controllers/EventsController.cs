@@ -1,11 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
+using System.Web.Mvc;
 
 namespace Green_Cycle.Areas.Admin.Controllers
 {
-    public class EventsController
+    [Authorize(Roles="Admin")]
+    public class EventsController : Controller
     {
+        public ActionResult Index() => Redirect(Url.Action("Index","Cycle",new {area=""})+"#community");
     }
 }

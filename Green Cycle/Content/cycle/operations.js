@@ -3,7 +3,7 @@
 let routeDay='',routeArea='',routeSearch='',lastUpdates;
 function operations(){
  const admin=role==='Admin',staff=role!=='Resident';
- const tools=admin?btn('configure','Rates & inventory')+btn('export','Export totals'):'';
+ const tools=admin?btn('configure','Rates & inventory')+btn('export','Export totals')+'<a href="'+esc(root.dataset.reports)+'">Monthly report</a>':'';
  const account='<a href="'+esc(root.dataset.account)+'">My account</a>';
  const alerts='Notification' in window? btn('notify',localStorage.getItem('gc-notify-'+state.me)==='yes'?'Disable desktop alerts':'Enable desktop alerts'):'';
  return '<div class="row" style="margin-bottom:16px">'+tools+(staff?btn('route','Plan route'):'')+alerts+account+'</div>';

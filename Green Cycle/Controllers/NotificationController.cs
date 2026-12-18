@@ -1,11 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
+using System.Web.Mvc;
 
 namespace Green_Cycle.Controllers
 {
-    public class NotificationController
+    [Authorize]
+    public class NotificationController : Controller
     {
+        public ActionResult Index() => Redirect(Url.Action("Index","Cycle",new {area=""})+"#alerts");
     }
 }

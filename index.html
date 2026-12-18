@@ -336,6 +336,10 @@ function render(){
  ${mvc?operations():''}${body}
  <footer><span>GreenCycle · Sample rates · All payouts simulated${demo?' · Data stays in this browser':''}</span><a href="#help">${icon('help')} Support</a></footer></main>`;
  if(page==='guide')rates('');
+ if(mvc&&location.hash==='#alerts'){
+  history.replaceState(null,'',location.pathname+'#home');
+  alerts();
+ }
 }
 function list(jobs){
  return jobs.map(p=>`<button class="job" data-id="${esc(p.Id)}" data-op="detail">

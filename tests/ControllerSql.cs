@@ -98,6 +98,13 @@ class ControllerSql
         Execute("Admin",stock); Execute("Resident",cmd,false);
         stock.Text="1";Execute("Admin",stock);Execute("Resident",cmd);Execute("Resident",cmd,false);
         if(!Read("Resident").Contains("Canvas tote")||Read("Collector").Contains("Tester Street"))throw new Exception("Results");
+        using(var reports=new Green_Cycle.Areas.Admin.Controllers.ReportsController()){
+            var result=(ViewResult)reports.Index(Cycle.Stamp.Substring(0,7));
+            var totals=(System.Collections.Generic.List<Green_Cycle.Areas.Admin.Controllers.MonthlyTotal>)result.Model;
+            if(!totals.Any(t=>t.Area=="Uttara" && t.Material=="Metal" && t.Amount>=260m))
+                throw new Exception("Monthly report omitted approved collection");
+            if(!(reports.Index("2026-13") is HttpStatusCodeResult))throw new Exception("Invalid report month");
+        }
         Console.WriteLine("SQL-backed controller lifecycle and role isolation passed");
     }
 }

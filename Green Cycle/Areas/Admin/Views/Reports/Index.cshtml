@@ -1,0 +1,27 @@
+@using System.Linq
+@model System.Collections.Generic.List<Green_Cycle.Areas.Admin.Controllers.MonthlyTotal>
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.Title = "Monthly collections";
+}
+<div class="container-fluid py-4">
+    <h1>Monthly collections</h1>
+    <p>Completed pickups by approval date in Dhaka. All payouts are simulated.</p>
+    <form method="get" class="d-flex gap-2 align-items-end mb-4">
+        <label>Month<input class="form-control" type="month" name="month" value="@ViewBag.Month" required /></label>
+        <button class="btn btn-success">View report</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead><tr><th>Area</th><th>Material</th><th>Pickups</th><th>Weight (kg)</th><th>Simulated BDT</th></tr></thead>
+            <tbody>
+            @foreach(var row in Model) {
+                <tr><td>@row.Area</td><td>@row.Material</td><td>@row.Count</td><td>@row.Kg</td><td>@row.Amount</td></tr>
+            }
+            </tbody>
+            <tfoot><tr><th colspan="2">Total</th><th>@Model.Sum(r=>r.Count)</th><th>@Model.Sum(r=>r.Kg)</th><th>@Model.Sum(r=>r.Amount)</th></tr></tfoot>
+        </table>
+    </div>
+    @if (Model.Count==0) { <p>No approved collections for this month.</p> }
+    <button type="button" class="btn btn-outline-success" onclick="window.print()">Print or save PDF</button>
+</div>
