@@ -283,6 +283,60 @@ namespace Green_Cycle.Controllers
         [Authorize, HttpGet]
         public ActionResult ChangePassword() => View(new ChangePasswordViewModel());
 
+        [Authorize, HttpGet, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public ActionResult RecoveryCode() => View("ResetPassword");
+
+        [Authorize, HttpPost, ValidateAntiForgeryToken, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public async Task<ActionResult> RecoveryCode(string currentPassword)
+        {
+            var user = await UserManager.FindByIdAsync(User.Identity.GetUserId());
+            if (user == null || await UserManager.IsLockedOutAsync(user.Id))
+                return new HttpStatusCodeResult(403);
+            if (string.IsNullOrEmpty(currentPassword) || !await UserManager.CheckPasswordAsync(user, currentPassword))
+            {
+                await UserManager.AccessFailedAsync(user.Id);
+                ModelState.AddModelError("", "Check your current password.");
+                return View("ResetPassword");
+            }
+            if (UserManager.RecoveryCodes == null) return new HttpStatusCodeResult(503);
+            await UserManager.ResetAccessFailedCountAsync(user.Id);
+            var result = await UserManager.UpdateSecurityStampAsync(user.Id);
+            if (!result.Succeeded) return new HttpStatusCodeResult(409);
+            await SignInManager.SignInAsync(user, false, false);
+            ViewBag.Key = await UserManager.RecoveryCodes.GenerateAsync("restore", UserManager, user);
+            return View("ResetPassword");
+        }
+
+        [AllowAnonymous, HttpGet]
+        public ActionResult ForgotPassword() => View("ResetPassword");
+
+        [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, OutputCache(NoStore=true, Duration=0, VaryByParam="*")]
+        public async Task<ActionResult> ForgotPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid) return View("ResetPassword", model);
+            var db = HttpContext.GetOwinContext().Get<ApplicationDbContext>();
+            using (var tx = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable))
+            {
+                var user = await UserManager.FindByEmailAsync(model.Email);
+                if (user == null || UserManager.RecoveryCodes == null ||
+                    !await UserManager.RecoveryCodes.ValidateAsync("restore", model.Code.Trim(), UserManager, user))
+                {
+                    ModelState.AddModelError("", "Invalid or expired recovery details.");
+                    return View("ResetPassword", model);
+                }
+                var reset = await UserManager.GeneratePasswordResetTokenAsync(user.Id);
+                var result = await UserManager.ResetPasswordAsync(user.Id, reset, model.Password);
+                if (!result.Succeeded)
+                {
+                    foreach (var error in result.Errors) ModelState.AddModelError("", error);
+                    return View("ResetPassword", model);
+                }
+                tx.Commit();
+            }
+            AuthenticationManager.SignOut(DefaultAuthenticationTypes.ApplicationCookie);
+            return RedirectToAction("Login");
+        }
+
         [Authorize, HttpPost, ValidateAntiForgeryToken]
         public async Task<ActionResult> ChangePassword(ChangePasswordViewModel model)
         {

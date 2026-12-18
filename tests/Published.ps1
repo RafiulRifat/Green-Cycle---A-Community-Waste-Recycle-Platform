@@ -14,6 +14,8 @@ try {
         if ($detail -match '(?i)(Error Code 0x.{1,300}|Compiler Error Message:.{1,250}|Exception Details:.{1,250})') { Write-Output $Matches[1] }
         throw "Staff setup failed $($response.StatusCode) $title"
     }
+    $recovery = Invoke-WebRequest "$url/Account/ForgotPassword"
+    if ($recovery.Content -notmatch 'name="Code"' -or $recovery.Content -notmatch '__RequestVerificationToken') { throw 'Missing recovery form' }
     $asset=Invoke-WebRequest "$url/Content/cycle/cycle.js"
     if ($asset.StatusCode -ne 200) { throw 'Missing browser script' }
     Write-Output 'IIS Express served the MVC staff form, anti-forgery field and pickup script'

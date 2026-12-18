@@ -13,6 +13,8 @@ namespace Green_Cycle
 {
     public class ApplicationUserManager : UserManager<ApplicationUser>
     {
+        public DataProtectorTokenProvider<ApplicationUser> RecoveryCodes { get; private set; }
+
         public ApplicationUserManager(IUserStore<ApplicationUser> store) : base(store) { }
 
         public static ApplicationUserManager Create(IdentityFactoryOptions<ApplicationUserManager> options, IOwinContext context)
@@ -56,6 +58,8 @@ namespace Green_Cycle
             var dataProtectionProvider = options.DataProtectionProvider ?? context.Get<IDataProtectionProvider>();
             if (dataProtectionProvider != null)
             {
+                manager.RecoveryCodes = new DataProtectorTokenProvider<ApplicationUser>(
+                    dataProtectionProvider.Create("GreenCycle.Recovery.v1")) { TokenLifespan = TimeSpan.FromDays(90) };
                 manager.UserTokenProvider = new DataProtectorTokenProvider<ApplicationUser>(
                     dataProtectionProvider.Create("ASP.NET Identity"))
                 {

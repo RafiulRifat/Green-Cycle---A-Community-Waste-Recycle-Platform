@@ -55,6 +55,7 @@
 
             <div class="d-flex align-items-center gap-3 mb-4">
                 <a class="btn btn-outline-secondary" href="@Url.Action("ChangePassword","Account")">Change password</a>
+                <a class="btn btn-outline-success" href="@Url.Action("RecoveryCode","Account")">Save recovery code</a>
 
                 <div class="form-check form-switch">
                     @Html.CheckBoxFor(m => m.TwoFactorEnabled, new { @class = "form-check-input", role = "switch", id = "enable2fa" })
