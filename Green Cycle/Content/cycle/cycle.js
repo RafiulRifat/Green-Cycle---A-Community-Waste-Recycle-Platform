@@ -4,9 +4,9 @@ const hosted=root.dataset.mode==='hosted';
 const demo=root.dataset.mode==='demo',mvc=root.dataset.mode==='account';
 let state, role='Resident', page='', filter='All', timer, busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>'৳'+Number(n).toLocaleString('en-BD',{maximumFractionDigits:2});
+const money=n=>'৳'+Number(n).toLocaleString(mvc&&bangla?'bn-BD':'en-BD',{maximumFractionDigits:2});
 const day=(n=0)=>new Date(Date.now()+21600000+86400000*n).toISOString().slice(0,10);
-const nice=d=>new Date(d.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const nice=d=>new Date(d.slice(0,10)+'T00:00:00Z').toLocaleDateString(mvc&&bangla?'bn-BD':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const icons={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',truck:'M2 17V5h12v12H8m6-9h4l4 5v4h-2M5 15a3 3 0 1 0 .1 0M17 15a3 3 0 1 0 .1 0',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',users:'M9 12a4 4 0 1 0-.1 0M2 21v-2q0-5 7-5t7 5v2M16 5q6 3 0 7m2 3q4 1 4 6',wallet:'M20 8H4a2 2 0 0 1 0-4h14v4M2 6v13q0 2 2 2h16V8m1 5h-6v4h6Z',plus:'M12 4v16M4 12h16',right:'M4 12h16m-6-6 6 6-6 6',pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M12 7a3 3 0 1 0 .1 0',leaf:'M3 21Q7 14 15 10M6 17C0 4 15 8 21 3q0 21-15 14',box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7 5l10 5',calendar:'M3 5h18v16H3ZM8 3v4m8-4v4M3 10h18',bell:'M4 17q2-2 2-6 0-7 6-7t6 7q0 4 2 6ZM10 20q2 3 4 0M12 2v2',help:'M12 2a10 10 0 1 0 .1 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1',close:'M6 6l12 12M6 18 18 6',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',cycle:'M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6'};
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
 const tips={Paper:['কাগজ','Newspapers, books and office paper','Dry and bundle. Keep oily paper out.'],Plastic:['প্লাস্টিক','PET bottles and rigid containers','Empty, rinse and dry. Separate caps.'],Metal:['ধাতু','Aluminium cans, steel and iron','Empty containers. Exclude pressurised cans.'],Glass:['কাচ','Unbroken jars and bottles','Wrap separately. Exclude broken glass.'],Cardboard:['কার্টন','Boxes and clean packaging','Flatten and remove packing tape.'],Textiles:['কাপড়','Clothes, sheets and fabric','Wash, dry and bag separately.']};
@@ -27,6 +27,7 @@ const tile=(k,t)=>`<i class="tile ${k}">${icon(k)}</i>${t}`;
 function toast(text){notice.textContent=text;notice.hidden=false;clearTimeout(timer);timer=setTimeout(()=>notice.hidden=true,3500)}
 function show(title,body){
  modal.innerHTML=`<div class="head"><h2>${title}</h2><button type="button" data-op="close" aria-label="Close" class="plain">${icon('close')}</button></div>${body}<div id="error" role="alert"></div>`;
+ if(mvc)localize(modal);
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;
 }
@@ -77,6 +78,7 @@ function render(){
  ${mvc?operations():''}${body}
  <footer><span>GreenCycle · Sample rates · All payouts simulated${demo?' · Data stays in this browser':''}</span><a href="#help">${icon('help')} Support</a></footer></main>`;
  if(page==='guide')rates('');
+ if(mvc){document.documentElement.lang=bangla?'bn':'en';localize(root)}
  if(mvc&&location.hash==='#alerts'){
   history.replaceState(null,'',location.pathname+'#home');
   alerts();
@@ -215,7 +217,7 @@ function alerts(){
 async function click(op,id){
  const p=state.jobs.find(x=>x.Id===id);
  switch(op){
- case 'configure':case 'notify':case 'export':case 'route':if(mvc)await operation(op);break;
+ case 'language':case 'configure':case 'notify':case 'export':case 'route':if(mvc)await operation(op);break;
  case 'go':location.hash=id;break;
  case 'refresh':modal.close();await load();break;
  case 'close':modal.close();break;

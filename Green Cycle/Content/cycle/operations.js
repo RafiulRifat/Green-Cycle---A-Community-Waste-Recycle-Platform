@@ -6,7 +6,7 @@ function operations(){
  const tools=admin?btn('configure','Rates & inventory')+btn('export','Export totals')+'<a href="'+esc(root.dataset.reports)+'">Monthly report</a>':'';
  const account='<a href="'+esc(root.dataset.account)+'">My account</a>';
  const alerts='Notification' in window? btn('notify',localStorage.getItem('gc-notify-'+state.me)==='yes'?'Disable desktop alerts':'Enable desktop alerts'):'';
- return '<div class="row" style="margin-bottom:16px">'+tools+(staff?btn('route','Plan route'):'')+alerts+account+'</div>';
+ return '<div class="row" style="margin-bottom:16px">'+btn('language',bangla?'English':'বাংলা')+tools+(staff?btn('route','Plan route'):'')+alerts+account+'</div>';
 }
 function updateAlerts(){
  const current=new Map(state.jobs.map(p=>[p.Id,p.Status]));
@@ -39,7 +39,9 @@ function exportTotals(){
  a.download='green-cycle-monthly.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);
 }
 async function operation(op){
- if(op==='configure'&&role==='Admin'){
+ if(op==='language'){
+   bangla=!bangla;localStorage.setItem('gc-language',bangla?'bn':'en');render();
+ }else if(op==='configure'&&role==='Admin'){
    const rate=Object.entries(state.rates).map(([k,v])=>setting('rate',k,v,k+' · BDT/kg',1,10000)).join('');
    const stock=Object.entries(state.stock).map(([k,v])=>setting('stock',k,v,k+' · available',0,10000)).join('');
    show('Dispatch settings','<p>Existing bookings keep their quoted rate. Stock excludes pending and approved rewards.</p>'+
