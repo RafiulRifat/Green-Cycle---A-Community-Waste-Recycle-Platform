@@ -1,0 +1,18 @@
+﻿:root{--ink:#123e32;--green:#13583f;--line:#dce7df;--light:#eaf5df;background:#f7f9f3}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.brand b{background:url(mark.svg) center/contain no-repeat}.brand svg{visibility:hidden}
+.brand{font-size:21px;letter-spacing:-.8px}
+nav a.current,.profile b{background:#dafa91;color:var(--ink)}
+.hero{background:#103e32 url(dhaka.svg) no-repeat right 4% bottom/auto 97%;color:white}
+.hero h1{color:#fff;line-height:1.08;letter-spacing:-.04em}
+.hero p{color:#e1efe5}.hero .eyebrow,.hero .ghost{color:#dafa91;background:transparent}
+.hero .primary{background:#dafa91;color:#143c2b}.hero button:hover{background:white;color:#103e32}
+.metrics article,.card,dialog{border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 18px #143c2905}
+.metrics article .tile{background:#ecf8cc;color:#155338}
+.job:hover{background:#f5faef}.job .grow{overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.actions a,.actions button{border-radius:22px;font-size:13px;padding:8px 13px;background:white;border:1px solid var(--line)}
+.actions :is(button,a):hover{background:#eaf5df}
+#pickup-search{margin-bottom:14px}
+@media(max-width:940px){.hero{background-size:44% auto}}
+@media(max-width:640px){.hero{background-size:auto 50vw;background-position:center bottom;padding-bottom:52vw}.actions{gap:5px}.actions a,.actions button{font-size:12px;padding:7px 10px}.brand{font-size:18px}}

@@ -7,13 +7,14 @@
 <meta name="theme-color" content="#064c39">
 <title>GreenCycle · Dhaka recycling</title>
 <link rel="stylesheet" href="@Url.Content("~/Content/cycle/cycle.css")">
+<link rel="stylesheet" href="@Url.Content("~/Content/cycle/hub-v2.css")">
 </head>
 <body>
-<div id="app" data-mode="account" data-reports="@Url.Action("Index","Reports",new { area="Admin" })" data-account="@Url.Action("Manage","Account")" data-state="@Url.Action("State","Cycle")" data-apply="@Url.Action("Apply","Cycle")" data-home="@Url.Action("Index","Home")"><p>Loading GreenCycle…</p></div>
+<div id="app" data-mode="account" data-users="@Url.Action("Index","Users",new {area="Admin"})" data-drop="@Url.Action("Index","DropOffPoints")" data-stops="@Url.Action("MyRoutes","Collector")" data-reports="@Url.Action("Index","Reports",new { area="Admin" })" data-account="@Url.Action("Manage","Account")" data-state="@Url.Action("State","Cycle")" data-apply="@Url.Action("Apply","Cycle")" data-home="@Url.Action("Index","Home")"><p>Loading GreenCycle…</p></div>
 <dialog id="dialog"></dialog>
 <div id="toast" role="status"></div>
-<div hidden>@Html.AntiForgeryToken()</div>
+<form hidden id="signout" method="post" action="@Url.Action("LogOff","Account")">@Html.AntiForgeryToken()</form>
 <script src="@Url.Content("~/Content/cycle/bangla.js")"></script>
-<script src="@Url.Content("~/Content/cycle/operations.js")"></script>
-<script src="@Url.Content("~/Content/cycle/cycle.js")"></script>
+<script src="@Url.Content("~/Content/cycle/operations.js")?v=2"></script>
+<script src="@Url.Content("~/Content/cycle/cycle.js")?v=2"></script>
 </body></html>

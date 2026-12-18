@@ -79,7 +79,7 @@ function render(){
  const menu=tabs.map(k=>`<a href="#${k}" class="${k===page?'current':''}">${icon(nav[k][1])}${nav[k][0]}</a>`).join('');
  const inbox=active().filter(p=>admin?['Requested','Disputed'].includes(p.Status):driver?p.Status==='Assigned':p.Status==='Weighed'||p.Day<=day(1));
  const body=({home:overview,jobs:jobsView,guide:guide,wallet:wallet,community:community,help:help})[page]();
- root.innerHTML=`<header><div class="bar"><a class="brand" href="#home"><b>${icon('cycle')}</b>GreenCycle</a><nav>${menu}</nav><div class="tools">
+ root.innerHTML=`<header><div class="bar"><a class="brand" href="${mvc?esc(root.dataset.home):'#home'}"><b>${icon('cycle')}</b>GreenCycle</a><nav>${menu}</nav><div class="tools">
  <button class="plain" data-op="alerts" aria-label="Notifications">${icon('bell')}${inbox.length?'<em></em>':''}</button>
  <button data-op="profile" class="profile"><b>${esc(state.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</b>${role} ⌄</button></div></div></header>
  <main><div class="context"><span>${icon('pin')} Dhaka, Bangladesh ${demo?'<a href="https://green-cycle-bd.vercel.app/"> · Sign in ↗</a>':hosted?' · Pilot':''}</span>${demo?`<div class="switch"><small>Local demo</small>${['Resident','Admin','Collector'].map(r=>btn('role',r,r,r===role?'selected':'')).join('')}</div>`:btn('refresh','Refresh')}</div>
@@ -240,6 +240,7 @@ async function click(op,id){
  case 'alerts':alerts();break;
  case 'print':window.print();break;
  case 'calendar':calendar(p);break;
+ case 'signout':if(mvc)document.getElementById('signout').requestSubmit();break;
  case 'logout':if(hosted)try{await sendCommand({Op:'logout'});location.replace('/')}catch(e){toast(e.message)}break;
  case 'profile':
   show(esc(state.name),`<p>${role} · Dhaka</p>${hosted?btn('logout','Sign out'):demo?'<p>This local demo uses sample records. All roles share this browser. Do not enter private information.</p>'+btn('reset','Reset demo'):'<a href="'+esc(root.dataset.home)+'">Back to Green Cycle</a>'}<p><a href="#help" data-op="close">Contact support</a></p>`);break;

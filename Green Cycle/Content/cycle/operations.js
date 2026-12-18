@@ -6,7 +6,8 @@ function operations(){
  const tools=admin?btn('configure','Rates & inventory')+btn('export','Export totals')+'<a href="'+esc(root.dataset.reports)+'">Monthly report</a>':'';
  const account='<a href="'+esc(root.dataset.account)+'">My account</a>';
  const alerts='Notification' in window? btn('notify',localStorage.getItem('gc-notify-'+state.me)==='yes'?'Disable desktop alerts':'Enable desktop alerts'):'';
- return '<div class="row" style="margin-bottom:16px">'+btn('language',bangla?'English':'বাংলা')+tools+(staff?btn('route','Plan route'):'')+alerts+account+'</div>';
+ const links=admin?'<a href="'+esc(root.dataset.users)+'">Users & roles</a>':staff?'<a href="'+esc(root.dataset.stops)+'">Daily routes</a>':'<a href="'+esc(root.dataset.drop)+'">Drop-off points</a>';
+ return '<div class="actions">'+links+btn('language',bangla?'English':'বাংলা')+tools+(staff?btn('route','Plan route'):'')+alerts+account+btn('signout','Sign out')+'</div>';
 }
 function updateAlerts(){
  const current=new Map(state.jobs.map(p=>[p.Id,p.Status]));

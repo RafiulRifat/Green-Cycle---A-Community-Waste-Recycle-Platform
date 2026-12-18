@@ -90,4 +90,5 @@ body.gc{margin:0;background:#fbfcf7;color:var(--ink);font:16px/1.55 "Segoe UI",A
 @media(max-width:530px){.gc .member .gc-btn{display:none}.member .account{font-size:14px}.gc .bar{gap:10px}.gc-menu{font-size:14px}.gc .light{font-size:14px}.hero-links a{font-size:13px}.gc .signout{font-size:13px}.form-line{grid-template-columns:1fr}.material{padding:10px}.material b{right:8px}.material strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.gc *{transition:none!important}}
 
+.gc .admin-actions{display:flex;flex-wrap:wrap;gap:12px;padding:18px;background:#103e32;border-radius:18px;margin-bottom:24px}.gc .admin-actions a{color:#fff;padding:5px 10px}.gc .admin-actions a:hover{color:#dafa91}
 @media(min-width:531px){.gc #navigation .compact-hub{display:none}}
