@@ -28,6 +28,51 @@ namespace Green_Cycle.Controllers
 
         public ActionResult Index(){ return View(); }
 
+        Dictionary<string,int> Rates()
+        {
+            var result = new Dictionary<string,int>(Cycle.Rates);
+            foreach (var setting in db.Entries.AsNoTracking().Where(x=>x.Kind=="rate"))
+                result[setting.Text] = setting.Cost;
+            return result;
+        }
+
+        Dictionary<string,int> Stock()
+        {
+            var stock = Cycle.Rewards.Keys.ToDictionary(k=>k,k=>10);
+            foreach (var item in db.Entries.AsNoTracking().Where(x=>x.Kind=="stock"))
+                stock[item.Text] = item.Cost;
+            foreach (var order in db.Entries.AsNoTracking().Where(x=>x.Kind=="redeem" && x.Status!="Rejected"))
+                stock[order.Text]--;
+            return stock;
+        }
+
+        int Capacity()
+        {
+            return db.Entries.Where(x=>x.Kind=="capacity").Select(x=>(int?)x.Cost).SingleOrDefault() ?? 4;
+        }
+
+        void Configure(Command c, string me)
+        {
+            int value;
+            Cycle.Require(int.TryParse(c.Text, out value) && value>=0 && value<=10000, "Use a whole number between 0 and 10,000.");
+            if (c.Op=="rate") Cycle.Require(c.Material!=null && Cycle.Rates.ContainsKey(c.Material) && value>0);
+            if (c.Op=="capacity") {
+                Cycle.Require(value>0 && value<=50,"Choose 1 to 50 stops per shift.");
+                c.Material="Stops";
+            }
+            if (c.Op=="stock") {
+                Cycle.Require(c.Material!=null && Cycle.Rewards.ContainsKey(c.Material));
+                // Administrators enter the remaining stock, excluding existing reservations.
+                value += db.Entries.Count(x=>x.Kind=="redeem" && x.Text==c.Material && x.Status!="Rejected");
+            }
+            var row = db.Entries.SingleOrDefault(x=>x.Kind==c.Op && x.Text==c.Material);
+            if (row==null) {
+                row = new Entry {Id=Cycle.Key(),Kind=c.Op,Text=c.Material,Status="Configured"};
+                db.Entries.Add(row);
+            }
+            row.Cost=value; row.Owner=me; row.Day=Cycle.Stamp;
+        }
+
         [HttpGet]
         public ActionResult State()
         {
@@ -47,7 +92,7 @@ namespace Green_Cycle.Controllers
                 if(p.Status=="Completed"||p.Status=="Cancelled"){p.Phone=null; p.Address=null;}
             }
             return Json(new {me,role,name=identity.Users.Where(u=>u.Id==me).Select(u=>u.FullName).FirstOrDefault()??"Member",
-                jobs=all,changes=changes.ToList(),entries,ranks,drivers=admin?Drivers():null,rates=Cycle.Rates,
+                jobs=all,changes=changes.ToList(),entries,ranks,drivers=admin?Drivers():null,rates=Rates(),stock=Stock(),capacity=Capacity(),
                 rewards=Cycle.Rewards,slots=Cycle.Slots,areas=Cycle.Areas},JsonRequestBehavior.AllowGet);
         }
 
@@ -64,11 +109,21 @@ namespace Green_Cycle.Controllers
                         Cycle.Require(role=="Resident","Use a resident account to book.");
                         var p=Cycle.Book(c,me);
                         Available(p);
+                        p.Rate=Rates()[p.Material];
+                        if(c.Text!=null) Cycle.Require(c.Text==p.Rate.ToString("0",System.Globalization.CultureInfo.InvariantCulture),"Rate changed. Refresh before booking.");
                         db.Pickups.Add(p);
                         Log(p);
+                    }else if(c.Op=="rate" || c.Op=="stock" || c.Op=="capacity"){
+                        Cycle.Require(role=="Admin");
+                        Configure(c,me);
                     }else if(new[]{"cancel","reschedule","assign","start","weigh","miss","accept","dispute","review"}.Contains(c.Op)){
                         var p=db.Pickups.SingleOrDefault(x=>x.Id==c.Id);
                         Cycle.Move(p,c,me,role,c.Op=="assign"&&role=="Admin"?Drivers():null);
+                        if(c.Op=="assign"){
+                            int count=db.Pickups.Count(x=>x.Id!=p.Id && x.Collector==p.Collector && x.Day==p.Day &&
+                                x.Slot==p.Slot && x.Status!="Cancelled" && x.Status!="Missed");
+                            Cycle.Require(count<Capacity(),"Collector is at capacity for this slot. Choose another collector.");
+                        }
                         if(c.Op=="reschedule") Available(p);
                         Log(p);
                     }else Community(c,me,role=="Admin");
@@ -107,6 +162,7 @@ namespace Green_Cycle.Controllers
                     e.Parent=c.Id;e.Status="Attending";break;
                 case "redeem":
                     Cycle.Require(c.Text!=null&&Cycle.Rewards.ContainsKey(c.Text));
+                    Cycle.Require(Stock()[c.Text]>0,"This reward is out of stock.");
                     e.Cost=Cycle.Rewards[c.Text];e.Text=c.Text;
                     Cycle.Require(Cycle.Balance(db.Pickups.Where(x=>x.Owner==me).ToList(),
                         db.Entries.Where(x=>x.Owner==me).ToList(),me)>=e.Cost,"Insufficient points.");break;

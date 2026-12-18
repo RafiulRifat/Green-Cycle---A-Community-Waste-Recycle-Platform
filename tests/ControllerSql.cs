@@ -73,15 +73,30 @@ class ControllerSql
         Execute("Admin",cmd,false);Execute("Collector",cmd,false);
         Execute("Resident",cmd);
         Execute("Resident",cmd,false);
+        var price=new Command{Op="rate",Material="Metal",Text="53"};
+        Execute("Resident",price,false);Execute("Admin",price);
+        using(var snapshot=new CycleDb())
+            if(snapshot.Pickups.Single().Rate!=40)throw new Exception("Rate snapshot");
+        Execute("Admin",new Command{Op="capacity",Text="1"});
+        cmd.Address="Second house";Execute("Other",cmd);
+        using(var snapshot=new CycleDb())
+            if(snapshot.Pickups.Single(x=>x.Owner=="Other").Rate!=53)throw new Exception("New rate");
         if(Read("Other").Contains("Tester Street")||Read("Collector").Contains("Tester Street")) throw new Exception("Visibility");
         using(var db=new CycleDb())cmd.Id=db.Pickups.Single(x=>x.Owner=="Resident").Id;
         cmd.Op="assign";cmd.Collector="Collector";
         Execute("Other",cmd,false);Execute("Admin",cmd);
         if(!Read("Collector").Contains("Tester Street"))throw new Exception("Assignment");
+        using(var snapshot=new CycleDb()){
+            var second=snapshot.Pickups.Single(x=>x.Owner=="Other");
+            Execute("Admin",new Command{Id=second.Id,Op="assign",Collector="Collector"},false);
+        }
         cmd.Op="start";Execute("Collector",cmd);
         cmd.Op="weigh";Execute("Collector",cmd);
         cmd.Op="accept";Execute("Resident",cmd);Execute("Resident",cmd,false);
-        cmd.Op="redeem";cmd.Text="Canvas tote";Execute("Resident",cmd);Execute("Resident",cmd,false);
+        cmd.Op="redeem";cmd.Text="Canvas tote";
+        var stock=new Command{Op="stock",Material=cmd.Text,Text="0"};
+        Execute("Admin",stock); Execute("Resident",cmd,false);
+        stock.Text="1";Execute("Admin",stock);Execute("Resident",cmd);Execute("Resident",cmd,false);
         if(!Read("Resident").Contains("Canvas tote")||Read("Collector").Contains("Tester Street"))throw new Exception("Results");
         Console.WriteLine("SQL-backed controller lifecycle and role isolation passed");
     }

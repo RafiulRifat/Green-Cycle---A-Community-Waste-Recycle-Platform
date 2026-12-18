@@ -260,7 +260,7 @@ if(typeof module!=='undefined')module.exports={...createCycle(),createCycle};
 'use strict';
 const root=document.querySelector('#app'), modal=document.querySelector('#dialog'), notice=document.querySelector('#toast');
 const hosted=root.dataset.mode==='hosted';
-const demo=root.dataset.mode==='demo';
+const demo=root.dataset.mode==='demo',mvc=root.dataset.mode==='account';
 let state, role='Resident', page='', filter='All', timer, busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'৳'+Number(n).toLocaleString('en-BD',{maximumFractionDigits:2});
@@ -297,6 +297,7 @@ async function load(){
    if(hosted&&(invitation||res.status===401))return loginScreen();
    if(!res.ok||res.redirected)throw Error('Sign in again to load your records.');
    state=await res.json();role=state.role;
+   if(mvc)updateAlerts();
   }
   render();
  }catch(e){root.innerHTML='<main><h2>Unable to load your records</h2><p>Check your connection, sign-in or browser storage.</p>'+btn('refresh','Retry')+'</main>'}
@@ -332,7 +333,7 @@ function render(){
  <button class="plain" data-op="alerts" aria-label="Notifications">${icon('bell')}${inbox.length?'<em></em>':''}</button>
  <button data-op="profile" class="profile"><b>${esc(state.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</b>${role} ⌄</button></div></div></header>
  <main><div class="context"><span>${icon('pin')} Dhaka, Bangladesh ${demo?'<a href="https://green-cycle-bd.vercel.app/"> · Sign in ↗</a>':hosted?' · Pilot':''}</span>${demo?`<div class="switch"><small>Local demo</small>${['Resident','Admin','Collector'].map(r=>btn('role',r,r,r===role?'selected':'')).join('')}</div>`:btn('refresh','Refresh')}</div>
- ${body}
+ ${mvc?operations():''}${body}
  <footer><span>GreenCycle · Sample rates · All payouts simulated${demo?' · Data stays in this browser':''}</span><a href="#help">${icon('help')} Support</a></footer></main>`;
  if(page==='guide')rates('');
 }
@@ -373,7 +374,7 @@ function rates(q){
 function wallet(){
  const orders=rows('redeem').filter(e=>e.Owner===state.me);
  return `<h1>Rewards & receipts</h1><p>Each approved kilogram earns 10 points, rounded down per pickup. Payouts are simulations. No money moves.</p>
- ${panel(balance()+' points available',`<div class="grid">${Object.entries(state.rewards).map(([k,v])=>`<div class="reward">${icon('star')}<h3>${k}</h3>${btn('redeem','Redeem · '+v+' pts',k)}</div>`).join('')}</div>`)}
+ ${panel(balance()+' points available',`<div class="grid">${Object.entries(state.rewards).map(([k,v])=>`<div class="reward">${icon('star')}<h3>${k}</h3>${mvc?'<p>'+state.stock[k]+' available</p>':''}${mvc&&state.stock[k]<=0?'Out of stock':btn('redeem','Redeem · '+v+' pts',k)}</div>`).join('')}</div>`)}
  <div class="columns"><div>${panel('Pickup receipts',done().map(p=>`<button class="job" data-op="detail" data-id="${p.Id}"><span class="grow">${p.Material} · ${p.Actual} kg<small>${nice(p.Closed)} · ${p.Method} simulation</small></span>${money(p.Actual*p.Rate)} · +${points(p)} pts</button>`).join('')||empty('Approve a weight to earn points.'))}</div><div>${panel('Redemption history',orders.map(e=>`<p>${esc(e.Text)} · ${e.Status==='Rejected'?'Returned ':'−'}${e.Cost} pts ${pill(e.Status)}</p>`).join('')||empty('No rewards claimed.'))}</div></div>`;
 }
 function records(kind){
@@ -436,6 +437,7 @@ function detail(p){
  const actions=[];
  const add=(op,label,cls='')=>actions.push(btn(op,label,id,cls));
  if(admin&&pending)add('assign','Assign collector','primary');
+ if(mvc&&driver&&p.Address&&['Assigned','En route'].includes(p.Status))actions.push('<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.Address+', '+p.Area+', Dhaka, Bangladesh')+'">Directions in Google Maps ↗</a>');
  if(driver&&p.Status==='Assigned')add('start','Start pickup','primary');
  if(driver&&p.Status==='En route'){add('weigh','Record weight','primary');add('miss','Report missed')}
  if(ownJob&&p.Status==='Weighed'){add('accept','Approve weight','primary');add('dispute','Dispute weight')}
@@ -468,6 +470,7 @@ function alerts(){
 async function click(op,id){
  const p=state.jobs.find(x=>x.Id===id);
  switch(op){
+ case 'configure':case 'notify':case 'export':case 'route':if(mvc)await operation(op);break;
  case 'go':location.hash=id;break;
  case 'refresh':modal.close();await load();break;
  case 'close':modal.close();break;
@@ -484,7 +487,7 @@ async function click(op,id){
  case 'book':booking(id||'Paper');break;
  case 'detail':detail(p);break;
  case 'assign':
-  show('Assign collector',Object.keys(state.drivers).length?form(op,id,select('Collector','Collector',state.drivers,p.Collector),'Assign pickup'):hosted?'<p>Ask the collector to claim their private setup link, then refresh.</p>':'<p>Assign the Collector role in Users & Roles first.</p>');break;
+  show('Assign collector',Object.keys(state.drivers).length?form(op,id,select('Collector','Collector',mvc?Object.fromEntries(Object.entries(state.drivers).map(([key,name])=>[key,name+' · '+state.jobs.filter(x=>x.Id!==id&&x.Collector===key&&x.Day===p.Day&&x.Slot===p.Slot&&!['Cancelled','Missed'].includes(x.Status)).length+'/'+state.capacity+' stops'])):state.drivers,p.Collector),'Assign pickup'):hosted?'<p>Ask the collector to claim their private setup link, then refresh.</p>':'<p>Assign the Collector role in Users & Roles first.</p>');break;
  case 'reschedule':show('Reschedule pickup',form(op,id,scheduleFields()+'<small>This returns the job to dispatch. Replace any saved calendar reminder.</small>','Save new slot'));break;
  case 'weigh':case 'review':
   show(op==='weigh'?'Measured weight':'Review dispute',form(op,id,weight(p.Actual||p.Kg)+'<p>Send the weight to the resident for approval.</p>','Submit weight'));break;
@@ -501,6 +504,7 @@ document.addEventListener('input',e=>{if(e.target.id==='search')rates(e.target.v
 modal.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,c={Op:f.dataset.action,Id:f.dataset.id,...Object.fromEntries(new FormData(f))};
+ if(mvc&&c.Op==='book')c.Text=String(state.rates[c.Material]);
  if(c.Op==='quote')return booking(c.Material,false,c.Kg);
  if(c.Op==='redeem'){c.Text=c.Id;c.Id=''}
  if(c.Op==='reset'&&demo){Demo.reset();modal.close();role='Resident';location.hash='home';load();return}
@@ -508,7 +512,7 @@ modal.addEventListener('submit',e=>{
 });
 window.addEventListener('hashchange',()=>{filter='All';modal.close();if(state)render();window.scrollTo(0,0)});
 if(demo)window.addEventListener('storage',()=>{if(!modal.open)load()});
-else setInterval(()=>{if(state&&!document.hidden&&!modal.open&&['home','jobs'].includes(page))load()},60000);
+else setInterval(()=>{if(state&&!modal.open&&(!document.hidden||(mvc&&localStorage.getItem('gc-notify-'+state.me)==='yes'))&&['home','jobs'].includes(page))load()},60000);
 load();
 </script>
 </body></html>
